@@ -1,4 +1,9 @@
+ignoredBuiltDependencies:
+  - esbuild
+
 onlyBuiltDependencies:
   - '@tailwindcss/oxide'
+  - argon2
+  - msw
   - sharp
   - unrs-resolver
