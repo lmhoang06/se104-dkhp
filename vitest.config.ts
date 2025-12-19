@@ -14,7 +14,8 @@ export default defineConfig({
 		clearMocks: true,
 		restoreMocks: true,
 		mockReset: true,
-		include: ['src/**/*.test.ts'],
+		setupFiles: ['src/__tests__/setup.ts'],
+		include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
 		coverage: {
 			provider: 'v8',
 			reporter: ['text', 'json', 'html'],
