@@ -6,20 +6,20 @@ CREATE TABLE IF NOT EXISTS "VAITRO" (
 	"MoTa" VARCHAR(255) NOT NULL,
 	PRIMARY KEY("MaVaiTro")
 );
-====================
+--====================--
 CREATE TABLE IF NOT EXISTS "QUYENHAN" (
 	"MaQuyenHan" VARCHAR(255) NOT NULL UNIQUE,
 	"TenQuyenHan" VARCHAR(255) NOT NULL,
 	"MoTa" VARCHAR(255) NOT NULL,
 	PRIMARY KEY("MaQuyenHan")
 );
-====================
+--====================--
 CREATE TABLE IF NOT EXISTS "QUYENHAN_VAITRO" (
 	"MaVaiTro" VARCHAR(255) NOT NULL UNIQUE,
 	"MaQuyenHan" VARCHAR(255) NOT NULL,
 	PRIMARY KEY("MaVaiTro", "MaQuyenHan")
 );
-====================
+--====================--
 CREATE TABLE IF NOT EXISTS "NGUOIDUNG" (
 	"MaNguoiDung" VARCHAR(255) NOT NULL UNIQUE,
 	"HoTen" VARCHAR(255) NOT NULL,
