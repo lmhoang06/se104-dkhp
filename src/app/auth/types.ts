@@ -101,3 +101,15 @@ export type AuthorizeSuccess = {
 	user: UserPublic;
 	refreshId: RefreshId;
 };
+
+export type RoutePermissionConfig = {
+	permissions: string[] | null;
+	type?: 'page' | 'api';
+};
+
+export type RoutePermissionsConfig = Record<string, RoutePermissionConfig>;
+
+export type RouteAccessResult = {
+	allowed: boolean;
+	reason?: string;
+};

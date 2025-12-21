@@ -1,0 +1,7 @@
+{
+  "/dang-ky-hoc-phan": {
+    "permissions": ["SV-DKHP", "HV-DKHP"],
+    "type": "page"
+  }
+}
+

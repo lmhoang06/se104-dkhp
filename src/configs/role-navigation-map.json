@@ -1,0 +1,7 @@
+{
+	"$comment": "Maps user roles (VAITRO) to navigation button groups. Many roles can share one group, but one role only has one group.",
+	"SINHVIEN": "sinhvien",
+	"QUANTRI": "quantri",
+	"ADMIN": "quantri"
+}
+

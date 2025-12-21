@@ -1,0 +1,42 @@
+/**
+ * Navigation configuration for button groups.
+ * Each group maps button names to their corresponding routes.
+ */
+
+export type NavigationButtonGroup = Record<string, string>;
+
+/**
+ * Configuration for center navigation button groups.
+ * Switch between groups using the `buttonGroup` prop on the Navigation component.
+ */
+export const navigationButtonGroups: Record<string, NavigationButtonGroup> = {
+	sinhvien: {
+		'Trang chủ': '/trang-chu',
+		'Đăng ký học phần': '/dang-ky-hoc-phan',
+		'Kết quả đăng ký học phần': '/ket-qua-dang-ky-hoc-phan',
+	},
+	quantri: {
+		'Trang chủ': '/trang-chu',
+		'Quản lý sinh viên': '/quan-ly-sinh-vien',
+		'Quản lý môn học': '/quan-ly-mon-hoc',
+		'Quản lý lớp học': '/quan-ly-lop-hoc',
+	},
+};
+
+/**
+ * Dropdown menu navigation buttons (same for all users).
+ */
+export const dropdownNavigationButtons: NavigationButtonGroup = {
+	'Thông tin cá nhân': '/thong-tin',
+	'Đổi mật khẩu': '/doi-mat-khau',
+};
+
+/**
+ * Get navigation buttons for a specific group.
+ * @param group - The button group identifier (e.g., 'sinhvien', 'quantri')
+ * @returns The button group configuration or undefined if not found
+ */
+export function getNavigationButtons(group: string): NavigationButtonGroup | undefined {
+	return navigationButtonGroups[group];
+}
+

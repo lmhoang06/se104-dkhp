@@ -1,0 +1,54 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import type { NavigationButtonGroup } from '@/configs/navigation-config';
+
+interface NavigationButtonsProps {
+	buttons: NavigationButtonGroup;
+}
+
+/**
+ * Navigation buttons component - Client rendered for active state detection.
+ * Displays a group of navigation buttons with active state styling.
+ */
+export function NavigationButtons({ buttons }: NavigationButtonsProps) {
+	const pathname = usePathname();
+	const entries = Object.entries(buttons);
+
+	return (
+		<nav className="flex items-center gap-1">
+			{entries.map(([name, route]) => {
+				const isActive = pathname === route;
+
+				return (
+					<Link
+						key={route}
+						href={route}
+						className={`
+							group relative px-4 py-2 text-sm font-medium transition-all duration-200
+							hover:bg-secondary/10 rounded-md
+							${isActive 
+								? 'text-primary' 
+								: 'text-secondary/80 hover:text-secondary'
+							}
+						`}
+						aria-current={isActive ? 'page' : undefined}
+						onClick={isActive ? (e) => e.preventDefault() : undefined}
+					>
+						<span className="relative z-10">{name}</span>
+						{/* Underline - visible on hover or when active */}
+						<span
+							className={`
+								absolute bottom-1 left-4 right-4 h-0.5 bg-current
+								transition-all duration-200 origin-center
+								${isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'}
+							`}
+						/>
+					</Link>
+				);
+			})}
+		</nav>
+	);
+}
+
