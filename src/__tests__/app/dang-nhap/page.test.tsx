@@ -26,6 +26,19 @@ vi.mock("sonner", () => {
   }
 })
 
+vi.mock("@/lib/auth/client", () => {
+  class MockSessionValidator {
+    validate = vi.fn().mockResolvedValue({
+      ok: true,
+      value: { authenticated: false, user: null },
+    })
+  }
+
+  return {
+    SessionValidator: MockSessionValidator,
+  }
+})
+
 import { toast } from "sonner"
 
 import DangNhapPage from "@/app/dang-nhap/page"
@@ -142,30 +155,19 @@ describe("/dang-nhap page", () => {
     expect(parsedBody).toEqual({ tenDangNhap: "user1", matKhau: "pw1" })
   })
 
-  it("on success: shows toast then redirects to /trang-chu after default delay", async () => {
+  it("on success: redirects to /trang-chu immediately", async () => {
     ;(globalThis.fetch as unknown as FetchMock).mockResolvedValue(
       createJsonResponse({ message: "Đăng nhập thành công" }, { ok: true, status: 200 })
     )
 
     renderWithProviders(<DangNhapPage />)
 
-    const setTimeoutSpy = vi.spyOn(window, "setTimeout")
-
     const user = await fillForm("user1", "pw1")
     await user.click(getSubmitButton())
 
     await waitFor(() => {
-      expect(vi.mocked(toast.success)).toHaveBeenCalledWith("Đăng nhập thành công")
+      expect(mockPush).toHaveBeenCalledWith("/trang-chu")
     })
-
-    const redirectTimeoutCall = setTimeoutSpy.mock.calls.find(([, delay]) => delay === 2000)
-    expect(redirectTimeoutCall).toBeTruthy()
-
-    // Execute the scheduled redirect callback immediately.
-    ;(redirectTimeoutCall![0] as unknown as () => void)()
-    expect(mockPush).toHaveBeenCalledWith("/trang-chu")
-
-    setTimeoutSpy.mockRestore()
   })
 
   it("on success: redirects to redirect query param when provided", async () => {
@@ -177,8 +179,6 @@ describe("/dang-nhap page", () => {
 
     renderWithProviders(<DangNhapPage />)
 
-    const setTimeoutSpy = vi.spyOn(window, "setTimeout")
-
     expect(
       screen.getByText(/Sau khi đăng nhập, bạn sẽ được chuyển tới/i)
     ).toBeInTheDocument()
@@ -187,15 +187,8 @@ describe("/dang-nhap page", () => {
     await user.click(getSubmitButton())
 
     await waitFor(() => {
-      expect(vi.mocked(toast.success)).toHaveBeenCalled()
+      expect(mockPush).toHaveBeenCalledWith("/thong-tin")
     })
-
-    const redirectTimeoutCall = setTimeoutSpy.mock.calls.find(([, delay]) => delay === 2000)
-    expect(redirectTimeoutCall).toBeTruthy()
-    ;(redirectTimeoutCall![0] as unknown as () => void)()
-    expect(mockPush).toHaveBeenCalledWith("/thong-tin")
-
-    setTimeoutSpy.mockRestore()
   })
 
   it("sanitizes invalid redirect paths (protocol-relative) and falls back to /trang-chu", async () => {
@@ -207,8 +200,6 @@ describe("/dang-nhap page", () => {
 
     renderWithProviders(<DangNhapPage />)
 
-    const setTimeoutSpy = vi.spyOn(window, "setTimeout")
-
     expect(
       screen.queryByText(/Sau khi đăng nhập, bạn sẽ được chuyển tới/i)
     ).not.toBeInTheDocument()
@@ -217,15 +208,8 @@ describe("/dang-nhap page", () => {
     await user.click(getSubmitButton())
 
     await waitFor(() => {
-      expect(vi.mocked(toast.success)).toHaveBeenCalled()
+      expect(mockPush).toHaveBeenCalledWith("/trang-chu")
     })
-
-    const redirectTimeoutCall = setTimeoutSpy.mock.calls.find(([, delay]) => delay === 2000)
-    expect(redirectTimeoutCall).toBeTruthy()
-    ;(redirectTimeoutCall![0] as unknown as () => void)()
-    expect(mockPush).toHaveBeenCalledWith("/trang-chu")
-
-    setTimeoutSpy.mockRestore()
   })
 
   it("shows API error message and error toast when login fails", async () => {
@@ -304,29 +288,4 @@ describe("/dang-nhap page", () => {
     })
   })
 
-  it("uses NEXT_PUBLIC_LOGIN_REDIRECT_DELAY_MS when set", async () => {
-    vi.stubEnv("NEXT_PUBLIC_LOGIN_REDIRECT_DELAY_MS", "100")
-
-    ;(globalThis.fetch as unknown as FetchMock).mockResolvedValue(
-      createJsonResponse({ message: "Đăng nhập thành công" }, { ok: true, status: 200 })
-    )
-
-    renderWithProviders(<DangNhapPage />)
-
-    const setTimeoutSpy = vi.spyOn(window, "setTimeout")
-
-    const user = await fillForm("user1", "pw1")
-    await user.click(getSubmitButton())
-
-    await waitFor(() => {
-      expect(vi.mocked(toast.success)).toHaveBeenCalled()
-    })
-
-    const redirectTimeoutCall = setTimeoutSpy.mock.calls.find(([, delay]) => delay === 100)
-    expect(redirectTimeoutCall).toBeTruthy()
-    ;(redirectTimeoutCall![0] as unknown as () => void)()
-    expect(mockPush).toHaveBeenCalledWith("/trang-chu")
-
-    setTimeoutSpy.mockRestore()
-  })
 })

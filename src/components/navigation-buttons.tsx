@@ -27,10 +27,10 @@ export function NavigationButtons({ buttons }: NavigationButtonsProps) {
 						href={route}
 						className={`
 							group relative px-4 py-2 text-sm font-medium transition-all duration-200
-							hover:bg-secondary/10 rounded-md
+							hover:bg-primary/10 rounded-md
 							${isActive 
 								? 'text-primary' 
-								: 'text-secondary/80 hover:text-secondary'
+								: 'text-slate-700 dark:text-slate-300 hover:text-primary'
 							}
 						`}
 						aria-current={isActive ? 'page' : undefined}

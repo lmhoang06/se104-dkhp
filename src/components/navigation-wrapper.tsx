@@ -4,6 +4,7 @@ import * as React from 'react';
 import { NavigationLogo } from './navigation-logo';
 import { NavigationButtons } from './navigation-buttons';
 import { NavigationUserMenu, type UserData } from './navigation-user-menu';
+import { ThemeSwitch } from './theme-switch';
 import { getNavigationButtons, type NavigationButtonGroup } from '@/configs/navigation-config';
 import roleNavigationMap from '@/configs/role-navigation-map.json';
 
@@ -66,10 +67,7 @@ export function NavigationWrapper() {
 	const hasButtons = buttons && Object.keys(buttons).length > 0;
 
 	return (
-		<header
-			className="sticky top-0 z-50 w-full border-b border-border/40"
-			style={{ backgroundColor: 'oklch(0.95 0.02 250)' }}
-		>
+		<header className="sticky top-0 z-50 w-full border-b border-border/40 bg-slate-100 dark:bg-slate-900">
 			<div className="container mx-auto flex h-14 items-center justify-between px-4">
 				{/* Left section - Logo */}
 				<div className="flex items-center">
@@ -86,12 +84,16 @@ export function NavigationWrapper() {
 				{/* Spacer when no buttons */}
 				{!(isLoggedIn && hasButtons) && <div className="flex-1" />}
 
-				{/* Right section - User menu (shown when logged in) */}
-				{isLoggedIn && (
-					<div className="flex items-center">
+				{/* Right section - Theme switch and user menu */}
+				<div className="flex items-center gap-3">
+					{/* Theme switch - always visible */}
+					<ThemeSwitch />
+
+					{/* User menu (shown when logged in) */}
+					{isLoggedIn && (
 						<NavigationUserMenu user={user} minimal={!hasButtons} />
-					</div>
-				)}
+					)}
+				</div>
 			</div>
 		</header>
 	);

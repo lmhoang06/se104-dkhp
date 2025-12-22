@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
+import { SessionValidator } from "@/lib/auth/client"
 
 import {
   Card,
@@ -61,10 +62,33 @@ export default function DangNhapPage() {
     password: false,
   })
 
+  const hasRedirectedRef = React.useRef(false)
+
   const usernameErrorMessage = errors.username?.trim() ? errors.username : undefined
   const passwordErrorMessage = errors.password?.trim() ? errors.password : undefined
 
   const postLoginDelayMs = React.useMemo(() => getPostLoginDelayMs(), [])
+
+  // Check authentication status on mount and redirect if already logged in
+  React.useEffect(() => {
+    // Prevent multiple redirects
+    if (hasRedirectedRef.current) return
+
+    const sessionValidator = new SessionValidator()
+    
+    sessionValidator
+      .validate()
+      .then((result) => {
+        // Only redirect if check succeeds and user is authenticated
+        if (result.ok && result.value.authenticated && !hasRedirectedRef.current) {
+          hasRedirectedRef.current = true
+          router.push(redirectTo)
+        }
+      })
+      .catch(() => {
+        // Silently ignore errors - allow user to proceed with login form
+      })
+  }, [router, redirectTo])
 
   const clearInvalidField = React.useCallback((key: keyof InvalidFields) => {
     setInvalidFields((prev) => (prev[key] ? { ...prev, [key]: false } : prev))
@@ -129,13 +153,8 @@ export default function DangNhapPage() {
         return
       }
 
-      const message = data?.message ?? "Đăng nhập thành công"
-      toast.success(message)
-
       setIsRedirecting(true)
-      window.setTimeout(() => {
-        router.push(redirectTo)
-      }, postLoginDelayMs)
+      router.push(redirectTo)
     } catch {
       const message = "Không thể kết nối máy chủ"
       setErrors({ form: message })
@@ -246,11 +265,6 @@ export default function DangNhapPage() {
                   : "Đăng nhập"}
             </Button>
 
-            {isRedirecting ? (
-              <p className="text-xs text-muted-foreground">
-                Sẽ chuyển hướng sau {Math.round(postLoginDelayMs / 100) / 10}s
-              </p>
-            ) : null}
           </CardFooter>
         </form>
       </Card>

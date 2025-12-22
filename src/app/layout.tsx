@@ -3,6 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { NavigationWrapper } from "@/components/navigation-wrapper";
 import { Toaster } from "@/components/ui/sonner";
+import { cookies } from "next/headers";
+import { getAuthService } from "@/app/auth/container";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -20,11 +22,17 @@ export const metadata: Metadata = {
   description: "Hệ thống đăng ký học phần",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const cookieStore = await cookies();
+  const accessToken = cookieStore.get("access_token")?.value;
+  const authService = getAuthService();
+  const result = await authService.authorize(accessToken);
+  const user = result.ok ? result.value.user : null;
+
   return (
     <html lang="en" suppressHydrationWarning>
       <body
@@ -34,9 +42,8 @@ export default function RootLayout({
           attribute="class"
           defaultTheme="system"
           enableSystem
-          disableTransitionOnChange
         >
-          <NavigationWrapper />
+          <NavigationWrapper user={user} />
           {children}
           <Toaster />
         </ThemeProvider>

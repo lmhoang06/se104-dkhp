@@ -73,7 +73,7 @@ export function NavigationUserMenu({ user, minimal = false }: NavigationUserMenu
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
-				className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-secondary/80 hover:text-secondary hover:bg-secondary/10 rounded-md transition-all cursor-pointer outline-none"
+				className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-primary hover:bg-primary/10 rounded-md transition-all cursor-pointer outline-none"
 				disabled={isLoggingOut}
 			>
 				<UserCircle className="size-5" />
