@@ -8,4 +8,8 @@ export class MockPasswordHasher implements IPasswordHasher {
 	async verifyPassword(hash: string, password: string): Promise<boolean> {
 		return hash === password || hash === `hash:${password}`;
 	}
+
+	async hashPassword(password: string): Promise<string> {
+		return `hash:${password}`;
+	}
 }

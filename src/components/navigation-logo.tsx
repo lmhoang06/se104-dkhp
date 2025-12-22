@@ -7,7 +7,7 @@ import Link from 'next/link';
 export function NavigationLogo() {
 	return (
 		<Link
-			href="/trang-chu"
+			href="/"
 			className="flex items-center text-xl font-bold tracking-tight hover:opacity-80 transition-opacity"
 		>
 			<span style={{ color: 'oklch(0.45 0.15 250)' }}>CNPM</span>

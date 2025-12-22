@@ -1,0 +1,81 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { getAuthService, getRouteAccessController } from '@/app/auth/container';
+import { getDb } from '@/app/db/drizzle';
+import { monHocMo } from '@/db/schema';
+import { eq, and } from 'drizzle-orm';
+
+export const runtime = 'nodejs';
+
+/**
+ * Lấy danh sách môn học mở trong học kỳ hiện tại.
+ * 
+ * GET /api/mon-hoc-mo
+ */
+export async function GET(request: NextRequest) {
+	// 1. Kiểm tra quyền truy cập (SV-DKHP)
+	const pathname = '/dang-ky-hoc-phan'; // We use the page's permission for simplicity, or we could add a specific API entry
+	const accessToken = request.cookies.get('access_token')?.value;
+	const routeAccessController = getRouteAccessController();
+	
+	const accessResult = await routeAccessController.checkAccess(pathname, accessToken);
+	if (!accessResult.allowed) {
+		if (accessResult.reason === 'UNAUTHENTICATED') {
+			return NextResponse.json({ message: 'Chưa đăng nhập', code: 'UNAUTHENTICATED' }, { status: 401 });
+		}
+		return NextResponse.json({ message: 'Không có quyền truy cập', code: 'INSUFFICIENT_PERMISSIONS' }, { status: 403 });
+	}
+
+	// 2. Lấy cấu hình học kỳ từ environment variables
+	const maHocKy = process.env.MAHOCKY;
+	const namHocStr = process.env.NAMHOC;
+	const namHoc = namHocStr ? parseInt(namHocStr, 10) : NaN;
+
+	if (!maHocKy || isNaN(namHoc)) {
+		return NextResponse.json(
+			{ message: 'Cấu hình hệ thống lỗi: Thiếu MAHOCKY hoặc NAMHOC', code: 'SERVER_MISCONFIG' },
+			{ status: 500 }
+		);
+	}
+
+	const db = getDb();
+
+	try {
+		// 3. Truy vấn danh sách môn học mở
+		const courses = await db.query.monHocMo.findMany({
+			where: and(
+				eq(monHocMo.maHocKy, maHocKy),
+				eq(monHocMo.namHoc, namHoc)
+			),
+			with: {
+				monHoc: true
+			}
+		});
+
+		// 4. Lấy cấu hình số tiết một tín chỉ cho các loại môn học
+		const config: Record<string, number> = {};
+		const uniqueLoaiMonHoc = Array.from(new Set(courses.map(c => c.monHoc.maLoaiMonHoc)));
+		
+		for (const loai of uniqueLoaiMonHoc) {
+			const envVarName = `SO_TIET_MOT_TIN_CHI_${loai}`;
+			const value = process.env[envVarName];
+			if (value) {
+				config[loai] = Number(value);
+			}
+		}
+
+		return NextResponse.json({
+			maHocKy,
+			namHoc,
+			courses,
+			config
+		}, { status: 200 });
+
+	} catch (error) {
+		console.error('Lỗi khi lấy danh sách môn học mở:', error);
+		return NextResponse.json(
+			{ message: 'Lỗi máy chủ khi lấy danh sách môn học mở', code: 'INTERNAL_SERVER_ERROR' },
+			{ status: 500 }
+		);
+	}
+}
+

@@ -11,12 +11,12 @@ export type NavigationButtonGroup = Record<string, string>;
  */
 export const navigationButtonGroups: Record<string, NavigationButtonGroup> = {
 	sinhvien: {
-		'Trang chủ': '/trang-chu',
+		// 'Trang chủ': '/trang-chu',
 		'Đăng ký học phần': '/dang-ky-hoc-phan',
 		'Kết quả đăng ký học phần': '/ket-qua-dang-ky-hoc-phan',
 	},
 	quantri: {
-		'Trang chủ': '/trang-chu',
+		// 'Trang chủ': '/trang-chu',
 		'Quản lý sinh viên': '/quan-ly-sinh-vien',
 		'Quản lý môn học': '/quan-ly-mon-hoc',
 		'Quản lý lớp học': '/quan-ly-lop-hoc',
@@ -28,7 +28,6 @@ export const navigationButtonGroups: Record<string, NavigationButtonGroup> = {
  */
 export const dropdownNavigationButtons: NavigationButtonGroup = {
 	'Thông tin cá nhân': '/thong-tin',
-	'Đổi mật khẩu': '/doi-mat-khau',
 };
 
 /**

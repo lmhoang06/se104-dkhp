@@ -64,10 +64,14 @@ export type ActiveSession = {
 
 export interface IUserRepository {
 	findByTenDangNhap(tenDangNhap: TenDangNhap): Promise<UserWithPasswordHash | null>;
+	findById(maNguoiDung: MaNguoiDung): Promise<UserPublic | null>;
+	findStudentByNguoiDungId(maNguoiDung: MaNguoiDung): Promise<any | null>;
+	updatePassword(maNguoiDung: MaNguoiDung, matKhauHash: string): Promise<void>;
 }
 
 export interface IPasswordHasher {
 	verifyPassword(hash: string, password: string): Promise<boolean>;
+	hashPassword(password: string): Promise<string>;
 }
 
 export interface IJwtService {
@@ -75,6 +79,7 @@ export interface IJwtService {
 	signRefreshToken(payload: RefreshTokenPayload): Promise<{ token: string; expiresAtMs: number }>;
 	verifyAccessToken(token: string): Promise<Result<AccessTokenPayload>>;
 	verifyRefreshToken(token: string): Promise<Result<RefreshTokenPayload>>;
+	decodeAccessTokenUnsafe(token: string): AccessTokenPayload | null;
 }
 
 export interface ISessionCache {

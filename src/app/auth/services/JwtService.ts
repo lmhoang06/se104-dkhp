@@ -1,4 +1,4 @@
-import { SignJWT, jwtVerify } from 'jose';
+import { SignJWT, jwtVerify, decodeJwt } from 'jose';
 
 import type {
 	AccessTokenPayload,
@@ -131,6 +131,15 @@ export class JoseJwtService implements IJwtService {
 			return { ok: true, value: parsed };
 		} catch {
 			return unauthenticated('Refresh token không hợp lệ hoặc đã hết hạn');
+		}
+	}
+
+	decodeAccessTokenUnsafe(token: string): AccessTokenPayload | null {
+		try {
+			const payload = decodeJwt(token);
+			return parseAccessPayload(payload as Record<string, unknown>);
+		} catch {
+			return null;
 		}
 	}
 }

@@ -1,6 +1,34 @@
 {
+  "/thong-tin": {
+    "permissions": null,
+    "type": "page"
+  },
+  "/api/doi-mat-khau": {
+    "permissions": null,
+    "type": "api"
+  },
+  "/api/me": {
+    "permissions": null,
+    "type": "api"
+  },
+  "/api/dang-ky-hoc-phan": {
+    "permissions": ["SV-DKHP"],
+    "type": "api"
+  },
+    "/api/lay-phieu-dang-ky-hoc-phan": {
+    "permissions": null,
+    "type": "api"
+  },
+  "/api/huy-hoc-phan": {
+    "permissions": ["SV-DKHP"],
+    "type": "api"
+  },
+  "/ket-qua-dang-ky-hoc-phan": {
+    "permissions": null,
+    "type": "page"
+  },
   "/dang-ky-hoc-phan": {
-    "permissions": ["SV-DKHP", "HV-DKHP"],
+    "permissions": ["SV-DKHP"],
     "type": "page"
   }
 }

@@ -34,8 +34,8 @@ export function createMockAuthService() {
 	return { authService, userRepository, passwordHasher, jwtService, sessionCache };
 }
 
-export async function readJson(res: Response): Promise<any> {
-	return await res.json();
+export async function readJson<T = unknown>(res: Response): Promise<T> {
+	return (await res.json()) as T;
 }
 
 export function createJsonRequest(url: string, body: unknown): Request {
@@ -54,7 +54,13 @@ export function createInvalidJsonRequest(url: string): Request {
 	});
 }
 
-export function createCookieRequest(cookies: Record<string, string | undefined>) {
+export type CookieRequest = {
+	cookies: {
+		get: (name: string) => { value: string } | undefined;
+	};
+};
+
+export function createCookieRequest(cookies: Record<string, string | undefined>): CookieRequest {
 	return {
 		cookies: {
 			get: (name: string) => {
@@ -62,14 +68,18 @@ export function createCookieRequest(cookies: Record<string, string | undefined>)
 				return value ? { value } : undefined;
 			},
 		},
-	} as any;
+	};
 }
 
 export function getSetCookieHeaders(res: Response): string[] {
-	const anyHeaders = res.headers as any;
-	if (typeof anyHeaders.getSetCookie === 'function') {
-		return anyHeaders.getSetCookie();
+	const headers: Headers & { getSetCookie?: () => string[] } = res.headers as Headers & {
+		getSetCookie?: () => string[];
+	};
+
+	if (typeof headers.getSetCookie === 'function') {
+		return headers.getSetCookie();
 	}
+
 	const single = res.headers.get('set-cookie');
 	return single ? [single] : [];
 }

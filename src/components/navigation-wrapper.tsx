@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { NavigationLogo } from './navigation-logo';
 import { NavigationButtons } from './navigation-buttons';
 import { NavigationUserMenu, type UserData } from './navigation-user-menu';
@@ -18,6 +19,14 @@ function getButtonGroupForRole(role: string): string | undefined {
 	return map[role];
 }
 
+type NavigationWrapperProps = {
+	/**
+	 * Optional user data coming from the server layout.
+	 * When provided, we use it directly instead of fetching from the API.
+	 */
+	user?: UserData | null;
+};
+
 /**
  * Navigation wrapper component - Client rendered.
  * Automatically determines button group based on logged-in user's role.
@@ -27,13 +36,25 @@ function getButtonGroupForRole(role: string): string | undefined {
  * - Logged in with mapped role: Logo + buttons + full user menu
  * - Logged in with unmapped role: Logo + minimal user menu (profile + logout)
  */
-export function NavigationWrapper() {
-	const [user, setUser] = React.useState<UserData | null>(null);
-	const [isLoading, setIsLoading] = React.useState(true);
+export function NavigationWrapper({ user: initialUser }: NavigationWrapperProps) {
+	const [user, setUser] = React.useState<UserData | null>(initialUser ?? null);
+	const [isLoading, setIsLoading] = React.useState(!initialUser);
 	const [buttons, setButtons] = React.useState<NavigationButtonGroup | undefined>(undefined);
 
 	// Fetch user data on mount and determine button group
 	React.useEffect(() => {
+		// If we already have user from the server, use it and skip the fetch
+		if (initialUser) {
+			setUser(initialUser);
+			const buttonGroup = getButtonGroupForRole(initialUser.maVaiTro);
+			if (buttonGroup) {
+				const groupButtons = getNavigationButtons(buttonGroup);
+				setButtons(groupButtons);
+			}
+			setIsLoading(false);
+			return;
+		}
+
 		async function fetchUser() {
 			try {
 				const res = await fetch('/api/xac-thuc', {
@@ -58,7 +79,7 @@ export function NavigationWrapper() {
 			}
 		}
 		fetchUser();
-	}, []);
+	}, [initialUser]);
 
 	// User is logged in (regardless of role mapping)
 	const isLoggedIn = !isLoading && user;
@@ -88,6 +109,16 @@ export function NavigationWrapper() {
 				<div className="flex items-center gap-3">
 					{/* Theme switch - always visible */}
 					<ThemeSwitch />
+
+					{/* Login button when not logged in */}
+					{!isLoggedIn && (
+						<Link
+							href="/dang-nhap"
+							className="inline-flex items-center rounded-md bg-secondary px-4 py-2 text-sm font-semibold text-secondary-foreground shadow-sm hover:bg-secondary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-colors"
+						>
+							Đăng nhập
+						</Link>
+					)}
 
 					{/* User menu (shown when logged in) */}
 					{isLoggedIn && (

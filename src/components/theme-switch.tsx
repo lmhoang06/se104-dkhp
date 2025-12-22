@@ -34,18 +34,30 @@ export function ThemeSwitch() {
 
 	return (
 		<div
-			className="flex items-center gap-1 rounded-full bg-slate-200 dark:bg-slate-800 p-1"
+			className="relative flex items-center gap-1 rounded-full bg-slate-200 dark:bg-slate-800 p-1"
 			role="group"
 			aria-label="Theme switch"
 		>
+			{/* Sliding highlight behind active button */}
+			<div
+				className={`
+					absolute left-1 top-1 h-6 w-6 rounded-full transition-all duration-200 ease-out
+					${isLight
+						? 'bg-amber-400 translate-x-0'
+						: 'bg-indigo-500 translate-x-7'
+					}
+				`}
+				aria-hidden="true"
+			/>
+
 			{/* Sun icon (light theme) - click to activate light */}
 			<button
 				type="button"
 				onClick={() => setTheme('light')}
 				className={`
-					flex items-center justify-center w-6 h-6 rounded-full transition-all duration-200 cursor-pointer
+					relative z-10 flex items-center justify-center w-6 h-6 rounded-full transition-colors duration-200 cursor-pointer
 					${isLight 
-						? 'bg-amber-400 text-amber-900' 
+						? 'text-amber-900' 
 						: 'text-slate-500 hover:text-amber-500'
 					}
 				`}
@@ -60,9 +72,9 @@ export function ThemeSwitch() {
 				type="button"
 				onClick={() => setTheme('dark')}
 				className={`
-					flex items-center justify-center w-6 h-6 rounded-full transition-all duration-200 cursor-pointer
+					relative z-10 flex items-center justify-center w-6 h-6 rounded-full transition-colors duration-200 cursor-pointer
 					${isDark 
-						? 'bg-indigo-500 text-indigo-100' 
+						? 'text-indigo-100' 
 						: 'text-slate-500 hover:text-indigo-400'
 					}
 				`}

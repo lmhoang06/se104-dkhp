@@ -215,4 +215,68 @@ export class AuthService {
 
 		return ok({ revoked: candidates.length > 0 });
 	}
+
+	async getMe(accessToken: string | undefined): Promise<Result<{ thongTinCoBan: UserPublic; sinhVien?: any }>> {
+		if (!accessToken) return err('UNAUTHENTICATED', 'Chưa đăng nhập');
+
+		const payload = this.deps.jwtService.decodeAccessTokenUnsafe(accessToken);
+		if (!payload) return err('UNAUTHENTICATED', 'Token không hợp lệ');
+
+		const user = await this.deps.userRepository.findById(payload.sub);
+		if (!user) return err('SERVER_MISCONFIG', 'Người dùng không tồn tại');
+
+		let sinhVienData: any = null;
+		if (user.maVaiTro === 'SINHVIEN') {
+			sinhVienData = await this.deps.userRepository.findStudentByNguoiDungId(user.maNguoiDung);
+		}
+
+		return ok({
+			thongTinCoBan: user,
+			sinhVien: sinhVienData,
+		});
+	}
+
+	async changePassword(input: {
+		accessToken?: unknown;
+		matKhauHienTai?: unknown;
+		matKhauMoi?: unknown;
+	}): Promise<Result<{ changed: boolean }>> {
+		// Input validation
+		if (!isNonEmptyString(input.matKhauHienTai) || !isNonEmptyString(input.matKhauMoi)) {
+			return err('INVALID_INPUT', 'Thiếu hoặc sai định dạng mật khẩu');
+		}
+
+		// Authenticate user
+		const authResult = await this.authorize(input.accessToken as string | undefined);
+		if (!authResult.ok) {
+			return authResult;
+		}
+
+		const user = authResult.value.user;
+
+		// Fetch user with password hash
+		const userWithPassword = await this.deps.userRepository.findByTenDangNhap(user.tenDangNhap);
+		if (!userWithPassword) {
+			return err('SERVER_MISCONFIG', 'Người dùng không tồn tại');
+		}
+
+		// Verify current password
+		const currentPasswordValid = await this.deps.passwordHasher.verifyPassword(
+			userWithPassword.matKhau,
+			input.matKhauHienTai,
+		);
+		if (!currentPasswordValid) {
+			return err('INVALID_CREDENTIALS', 'Mật khẩu hiện tại không đúng');
+		}
+
+		// Hash new password and update
+		try {
+			const newPasswordHash = await this.deps.passwordHasher.hashPassword(input.matKhauMoi);
+			await this.deps.userRepository.updatePassword(user.maNguoiDung, newPasswordHash);
+		} catch {
+			return err('SERVER_MISCONFIG', 'Lỗi cập nhật mật khẩu');
+		}
+
+		return ok({ changed: true });
+	}
 }

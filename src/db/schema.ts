@@ -1,5 +1,5 @@
 import { pgTable, varchar, smallint, boolean, date, numeric, index, primaryKey } from 'drizzle-orm/pg-core';
-import { relations } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 
 // Types and Roles Schema
 export const vaiTro = pgTable('VAITRO', {
@@ -110,8 +110,8 @@ export const monHocMo = pgTable('MONHOCMO', {
 }));
 
 export const phieuDangKyHocPhan = pgTable('PHIEUDANGKYHOCPHAN', {
-	maPhieu: varchar('MaPhieu', { length: 255 }).notNull().primaryKey(),
-	ngayLap: date('NgayLap').notNull(),
+	maPhieu: varchar('MaPhieu', { length: 255 }).primaryKey().default(sql`DEFAULT`),
+	ngayLap: date('NgayLap').defaultNow(),
 	maHocKy: varchar('MaHocKy', { length: 255 }).notNull(),
 	namHoc: smallint('NamHoc').notNull(),
 	maSinhVien: varchar('MaSinhVien', { length: 255 }).notNull(),

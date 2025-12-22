@@ -17,14 +17,6 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
-const DEFAULT_POST_LOGIN_DELAY_MS = 2000
-
-function getPostLoginDelayMs() {
-  const raw = process.env.NEXT_PUBLIC_LOGIN_REDIRECT_DELAY_MS
-  const parsed = raw ? Number.parseInt(raw, 10) : Number.NaN
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : DEFAULT_POST_LOGIN_DELAY_MS
-}
-
 function sanitizeRedirectPath(value: string | null): string | null {
   if (!value) return null
   if (!value.startsWith("/")) return null
@@ -49,7 +41,7 @@ export default function DangNhapPage() {
   const searchParams = useSearchParams()
 
   const redirectTo = React.useMemo(() => {
-    return sanitizeRedirectPath(searchParams.get("redirect")) ?? "/trang-chu"
+    return sanitizeRedirectPath(searchParams.get("redirect")) ?? "/"
   }, [searchParams])
 
   const [username, setUsername] = React.useState("")
@@ -66,8 +58,6 @@ export default function DangNhapPage() {
 
   const usernameErrorMessage = errors.username?.trim() ? errors.username : undefined
   const passwordErrorMessage = errors.password?.trim() ? errors.password : undefined
-
-  const postLoginDelayMs = React.useMemo(() => getPostLoginDelayMs(), [])
 
   // Check authentication status on mount and redirect if already logged in
   React.useEffect(() => {
@@ -244,7 +234,7 @@ export default function DangNhapPage() {
                 <p role="alert" className="text-xs text-destructive leading-snug">
                   {errors.form}
                 </p>
-              ) : redirectTo !== "/trang-chu" ? (
+              ) : redirectTo !== "/" ? (
                 <p className="text-xs text-muted-foreground leading-snug">
                   Sau khi đăng nhập, bạn sẽ được chuyển tới <b>{redirectTo}</b>
                 </p>
