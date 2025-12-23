@@ -14,6 +14,7 @@ import type {
 	Result,
 	TenDangNhap,
 	UserPublic,
+	SinhVien,
 } from '../types';
 
 const ACCESS_VERIFY_CACHE_MS = 30_000;
@@ -216,7 +217,7 @@ export class AuthService {
 		return ok({ revoked: candidates.length > 0 });
 	}
 
-	async getMe(accessToken: string | undefined): Promise<Result<{ thongTinCoBan: UserPublic; sinhVien?: any }>> {
+	async getMe(accessToken: string | undefined): Promise<Result<{ thongTinCoBan: UserPublic; sinhVien?: SinhVien | null }>> {
 		if (!accessToken) return err('UNAUTHENTICATED', 'Chưa đăng nhập');
 
 		const payload = this.deps.jwtService.decodeAccessTokenUnsafe(accessToken);
@@ -225,7 +226,7 @@ export class AuthService {
 		const user = await this.deps.userRepository.findById(payload.sub);
 		if (!user) return err('SERVER_MISCONFIG', 'Người dùng không tồn tại');
 
-		let sinhVienData: any = null;
+		let sinhVienData: SinhVien | null = null;
 		if (user.maVaiTro === 'SINHVIEN') {
 			sinhVienData = await this.deps.userRepository.findStudentByNguoiDungId(user.maNguoiDung);
 		}

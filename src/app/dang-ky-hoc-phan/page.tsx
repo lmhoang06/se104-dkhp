@@ -91,7 +91,6 @@ export default function DangKyHocPhanPage() {
   
   // Registered courses state
   const [registeredCourseIds, setRegisteredCourseIds] = React.useState<Set<string>>(new Set())
-  const [isLoadingRegistered, setIsLoadingRegistered] = React.useState(false)
 
   // Initialize router and check auth
   React.useEffect(() => {
@@ -142,7 +141,6 @@ export default function DangKyHocPhanPage() {
   const fetchRegisteredCourses = React.useCallback(async () => {
     if (!maHocKy || !namHoc) return
     
-    setIsLoadingRegistered(true)
     try {
       const authenticatedFetch = getAuthenticatedFetch()
       const response = await authenticatedFetch(`/api/lay-phieu-dang-ky-hoc-phan?maHocKy=${encodeURIComponent(maHocKy)}&namHoc=${namHoc}`)
@@ -165,8 +163,6 @@ export default function DangKyHocPhanPage() {
       setRegisteredCourseIds(registeredIds)
     } catch {
       // Silently fail
-    } finally {
-      setIsLoadingRegistered(false)
     }
   }, [maHocKy, namHoc])
 
@@ -216,15 +212,15 @@ export default function DangKyHocPhanPage() {
   }, [availableCourses, selectedCourseIds])
 
   // Credit calculation
-  const calculateCredits = (course: MonHoc) => {
+  const calculateCredits = React.useCallback((course: MonHoc) => {
     const soTietMotTinChi = config[course.maLoaiMonHoc]
     if (!soTietMotTinChi) return 0
     return Math.floor(course.soTiet / soTietMotTinChi)
-  }
+  }, [config])
 
   const totalCredits = React.useMemo(() => {
     return selectedCourses.reduce((sum, c) => sum + calculateCredits(c.monHoc), 0)
-  }, [selectedCourses, config])
+  }, [selectedCourses, calculateCredits])
 
   // Registration handler
   const handleRegister = async () => {

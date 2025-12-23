@@ -1,4 +1,5 @@
 import type { ILogoutHandler } from './interfaces';
+import { dispatchAuthEvent, AUTH_EVENTS } from '@/lib/auth/events';
 
 /**
  * Router interface for navigation.
@@ -33,6 +34,9 @@ export class LogoutHandler implements ILogoutHandler {
 
 		// Clear cookies client-side as fallback
 		this.clearCookies();
+
+		// Notify navigation bar and other components about logout
+		dispatchAuthEvent(AUTH_EVENTS.LOGOUT);
 
 		// Redirect to login page
 		this.router.push(this.loginPath);

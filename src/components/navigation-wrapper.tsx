@@ -6,6 +6,7 @@ import { NavigationLogo } from './navigation-logo';
 import { NavigationButtons } from './navigation-buttons';
 import { NavigationUserMenu, type UserData } from './navigation-user-menu';
 import { ThemeSwitch } from './theme-switch';
+import { AUTH_EVENTS } from '@/lib/auth/events';
 import { getNavigationButtons, type NavigationButtonGroup } from '@/configs/navigation-config';
 import roleNavigationMap from '@/configs/role-navigation-map.json';
 
@@ -41,10 +42,8 @@ export function NavigationWrapper({ user: initialUser }: NavigationWrapperProps)
 	const [isLoading, setIsLoading] = React.useState(!initialUser);
 	const [buttons, setButtons] = React.useState<NavigationButtonGroup | undefined>(undefined);
 
-	// Fetch user data on mount and determine button group
-	React.useEffect(() => {
-		// If we already have user from the server, use it and skip the fetch
-		if (initialUser) {
+	const fetchUser = React.useCallback(async (isRefresh = false) => {
+		if (!isRefresh && initialUser) {
 			setUser(initialUser);
 			const buttonGroup = getButtonGroupForRole(initialUser.maVaiTro);
 			if (buttonGroup) {
@@ -55,31 +54,63 @@ export function NavigationWrapper({ user: initialUser }: NavigationWrapperProps)
 			return;
 		}
 
-		async function fetchUser() {
-			try {
-				const res = await fetch('/api/xac-thuc', {
-					credentials: 'include',
-				});
-				if (res.ok) {
-					const data = await res.json();
-					if (data.authenticated && data.user) {
-						setUser(data.user);
-						// Get button group based on user's role
-						const buttonGroup = getButtonGroupForRole(data.user.maVaiTro);
-						if (buttonGroup) {
-							const groupButtons = getNavigationButtons(buttonGroup);
-							setButtons(groupButtons);
-						}
+		try {
+			const res = await fetch('/api/xac-thuc', {
+				credentials: 'include',
+			});
+			if (res.ok) {
+				const data = await res.json();
+				if (data.authenticated && data.user) {
+					setUser(data.user);
+					// Get button group based on user's role
+					const buttonGroup = getButtonGroupForRole(data.user.maVaiTro);
+					if (buttonGroup) {
+						const groupButtons = getNavigationButtons(buttonGroup);
+						setButtons(groupButtons);
 					}
+				} else {
+					setUser(null);
+					setButtons(undefined);
 				}
-			} catch {
-				// Silently fail - user is not authenticated
-			} finally {
-				setIsLoading(false);
+			} else {
+				setUser(null);
+				setButtons(undefined);
 			}
+		} catch {
+			// Silently fail - user is not authenticated
+			setUser(null);
+			setButtons(undefined);
+		} finally {
+			setIsLoading(false);
 		}
-		fetchUser();
 	}, [initialUser]);
+
+	// Fetch user data on mount
+	React.useEffect(() => {
+		fetchUser();
+	}, [fetchUser]);
+
+	// Listen to auth events
+	React.useEffect(() => {
+		const handleLogin = () => {
+			setIsLoading(true);
+			fetchUser(true);
+		};
+
+		const handleLogout = () => {
+			setUser(null);
+			setButtons(undefined);
+			setIsLoading(false);
+		};
+
+		window.addEventListener(AUTH_EVENTS.LOGIN, handleLogin);
+		window.addEventListener(AUTH_EVENTS.LOGOUT, handleLogout);
+
+		return () => {
+			window.removeEventListener(AUTH_EVENTS.LOGIN, handleLogin);
+			window.removeEventListener(AUTH_EVENTS.LOGOUT, handleLogout);
+		};
+	}, [fetchUser]);
 
 	// User is logged in (regardless of role mapping)
 	const isLoggedIn = !isLoading && user;

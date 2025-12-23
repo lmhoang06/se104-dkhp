@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
 	}
 
 	// 3. Đọc và validate body
-	let body: any;
+	let body: { maPhieu?: string; danhSachMaMonHoc?: string[] };
 	try {
 		body = await request.json();
 	} catch {
@@ -141,7 +141,7 @@ export async function POST(request: NextRequest) {
 			}
 		}, { status: 200 });
 
-	} catch (error: any) {
+	} catch (error) {
 		console.error('Lỗi khi hủy đăng ký học phần:', error);
 		return NextResponse.json(
 			{ message: 'Lỗi máy chủ khi thực hiện hủy đăng ký học phần', code: 'INTERNAL_SERVER_ERROR' },

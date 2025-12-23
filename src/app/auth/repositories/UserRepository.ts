@@ -1,9 +1,9 @@
 import { getDb } from '@/app/db/drizzle';
 import { eq } from 'drizzle-orm';
 
-import { nguoiDung, sinhVien } from '@/db/schema';
+import { nguoiDung } from '@/db/schema';
 
-import type { IUserRepository, MaNguoiDung, TenDangNhap, UserWithPasswordHash, UserPublic } from '../types';
+import type { IUserRepository, MaNguoiDung, TenDangNhap, UserWithPasswordHash, UserPublic, SinhVien } from '../types';
 
 export class DrizzleUserRepository implements IUserRepository {
 	async findByTenDangNhap(tenDangNhap: TenDangNhap): Promise<UserWithPasswordHash | null> {
@@ -41,7 +41,7 @@ export class DrizzleUserRepository implements IUserRepository {
 		};
 	}
 
-	async findStudentByNguoiDungId(maNguoiDung: MaNguoiDung): Promise<any | null> {
+	async findStudentByNguoiDungId(maNguoiDung: MaNguoiDung): Promise<SinhVien | null> {
 		const db = getDb();
 
 		const student = await db.query.sinhVien.findFirst({

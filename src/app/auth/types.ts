@@ -62,10 +62,18 @@ export type ActiveSession = {
 	createdAtMs: number;
 };
 
+export type SinhVien = {
+	maSinhVien: string;
+	maNganh: string;
+	maDoiTuong: string | null;
+	maXaPhuongQueQuan: string;
+	maNguoiDung: string;
+};
+
 export interface IUserRepository {
 	findByTenDangNhap(tenDangNhap: TenDangNhap): Promise<UserWithPasswordHash | null>;
 	findById(maNguoiDung: MaNguoiDung): Promise<UserPublic | null>;
-	findStudentByNguoiDungId(maNguoiDung: MaNguoiDung): Promise<any | null>;
+	findStudentByNguoiDungId(maNguoiDung: MaNguoiDung): Promise<SinhVien | null>;
 	updatePassword(maNguoiDung: MaNguoiDung, matKhauHash: string): Promise<void>;
 }
 

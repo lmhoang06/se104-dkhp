@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { getDb } from '@/app/db/drizzle';
-import { xaPhuong } from '@/db/schema';
 
 export const runtime = 'nodejs';
 

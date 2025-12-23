@@ -4,6 +4,7 @@ import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 import { SessionValidator } from "@/lib/auth/client"
+import { dispatchAuthEvent, AUTH_EVENTS } from "@/lib/auth/events"
 
 import {
   Card,
@@ -144,6 +145,7 @@ export default function DangNhapPage() {
       }
 
       setIsRedirecting(true)
+      dispatchAuthEvent(AUTH_EVENTS.LOGIN)
       router.push(redirectTo)
     } catch {
       const message = "Không thể kết nối máy chủ"

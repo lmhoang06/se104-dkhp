@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { getAuthService } from '@/app/auth/container';
-import { authErrorToHttp, jwtConfig } from '@/app/auth/services/JwtService';
+import { authErrorToHttp } from '@/app/auth/services/JwtService';
 
 export const runtime = 'nodejs';
 

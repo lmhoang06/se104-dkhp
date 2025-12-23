@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { getAuthService, getRouteAccessController } from '@/app/auth/container';
+import { getRouteAccessController } from '@/app/auth/container';
 import { getDb } from '@/app/db/drizzle';
 import { monHocMo } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';

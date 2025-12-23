@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { dispatchAuthEvent, AUTH_EVENTS } from '@/lib/auth/events';
 import { UserCircle, LogOut, Loader2, User } from 'lucide-react';
 import {
 	DropdownMenu,
@@ -65,6 +66,9 @@ export function NavigationUserMenu({ user, minimal = false }: NavigationUserMenu
 		// Delete cookies on client side to ensure they're removed
 		document.cookie = 'access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
 		document.cookie = 'refresh_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
+
+		// Notify navigation bar and others about logout
+		dispatchAuthEvent(AUTH_EVENTS.LOGOUT);
 
 		// Redirect to login page
 		router.push('/dang-nhap');

@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
 	}
 
 	// 3. Đọc và validate body
-	let body: any;
+	let body: { maHocKy?: string; namHoc?: number; danhSachMaMonHoc?: string[] };
 	try {
 		body = await request.json();
 	} catch {
@@ -215,10 +215,10 @@ export async function POST(request: NextRequest) {
 			}
 		}, { status: 200 });
 
-	} catch (error: any) {
+	} catch (error) {
 		console.error('Lỗi khi đăng ký học phần:', error);
 		
-		if (error.message && error.message.startsWith('Cấu hình hệ thống lỗi')) {
+		if (error instanceof Error && error.message && error.message.startsWith('Cấu hình hệ thống lỗi')) {
 			return NextResponse.json({ message: error.message, code: 'SERVER_MISCONFIG' }, { status: 500 });
 		}
 
