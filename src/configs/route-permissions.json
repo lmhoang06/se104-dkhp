@@ -30,6 +30,18 @@
   "/dang-ky-hoc-phan": {
     "permissions": ["SV-DKHP"],
     "type": "page"
+  },
+  "/api/thong-tin-hoc-phi": {
+    "permissions": null,
+    "type": "api"
+  },
+    "/api/lay-phieu-thu-hoc-phi": {
+    "permissions": null,
+    "type": "api"
+  },
+  "/thong-tin-hoc-phi": {
+    "permissions": ["SV-COBAN"],
+    "type": "page"
   }
 }
 

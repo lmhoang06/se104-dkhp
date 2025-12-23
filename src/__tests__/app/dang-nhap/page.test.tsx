@@ -155,7 +155,7 @@ describe("/dang-nhap page", () => {
     expect(parsedBody).toEqual({ tenDangNhap: "user1", matKhau: "pw1" })
   })
 
-  it("on success: redirects to /trang-chu immediately", async () => {
+  it("on success: redirects to / immediately", async () => {
     ;(globalThis.fetch as unknown as FetchMock).mockResolvedValue(
       createJsonResponse({ message: "Đăng nhập thành công" }, { ok: true, status: 200 })
     )
@@ -166,7 +166,7 @@ describe("/dang-nhap page", () => {
     await user.click(getSubmitButton())
 
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith("/trang-chu")
+      expect(mockPush).toHaveBeenCalledWith("/")
     })
   })
 
@@ -208,7 +208,7 @@ describe("/dang-nhap page", () => {
     await user.click(getSubmitButton())
 
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith("/trang-chu")
+      expect(mockPush).toHaveBeenCalledWith("/")
     })
   })
 
