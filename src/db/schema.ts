@@ -134,10 +134,10 @@ export const hanDongHocPhi = pgTable('HANDONGHOCPHI', {
 });
 
 export const phieuThuHocPhi = pgTable('PHIEUTHUHOCPHI', {
-	maPhieu: varchar('MaPhieu', { length: 255 }).notNull().primaryKey(),
+	maPhieu: varchar('MaPhieu', { length: 255 }).primaryKey().default(sql`DEFAULT`),
 	maPhieuDangKyHocPhan: varchar('MaPhieuDangKyHocPhan', { length: 255 }).notNull(),
 	maSinhVien: varchar('MaSinhVien', { length: 255 }).notNull(),
-	ngayLap: date('NgayLap').notNull(),
+	ngayLap: date('NgayLap').defaultNow(),
 	// Stored as PostgreSQL MONEY; mapped via numeric in Drizzle
 	soTienThu: numeric('SoTienThu').notNull(),
 });

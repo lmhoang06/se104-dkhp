@@ -50,6 +50,7 @@ type MonHocMoResponse = {
   namHoc: number
   courses: MonHocMo[]
   config: Record<string, number>
+  hanDkhp: string | null
 }
 
 type PhieuDangKyHocPhan = {
@@ -80,6 +81,7 @@ export default function DangKyHocPhanPage() {
   const [config, setConfig] = React.useState<Record<string, number>>({})
   const [maHocKy, setMaHocKy] = React.useState("")
   const [namHoc, setNamHoc] = React.useState<number | null>(null)
+  const [hanDkhp, setHanDkhp] = React.useState<string | null>(null)
   
   const [isLoading, setIsLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -130,6 +132,7 @@ export default function DangKyHocPhanPage() {
       setConfig(data.config)
       setMaHocKy(data.maHocKy)
       setNamHoc(data.namHoc)
+      setHanDkhp(data.hanDkhp)
     } catch {
       setError("Không thể kết nối máy chủ")
     } finally {
@@ -178,6 +181,19 @@ export default function DangKyHocPhanPage() {
     }
   }, [isAuthenticated, maHocKy, namHoc, fetchRegisteredCourses])
 
+  // Check if registration is allowed based on deadline
+  const isRegistrationAllowed = React.useMemo(() => {
+    if (!hanDkhp) return true // No deadline set
+    
+    const deadline = new Date(hanDkhp)
+    const now = new Date()
+    // Only block if current date > deadline date (allow on deadline day)
+    // Compare by date only (ignore time)
+    const deadlineDate = new Date(deadline.getFullYear(), deadline.getMonth(), deadline.getDate())
+    const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    return todayDate <= deadlineDate
+  }, [hanDkhp])
+
   // Search logic
   const filteredCourses = React.useMemo(() => {
     if (!searchQuery.trim()) return availableCourses
@@ -197,8 +213,8 @@ export default function DangKyHocPhanPage() {
 
   // Selection logic
   const toggleCourse = (maMonHoc: string) => {
-    // Don't allow selection of already registered courses
-    if (registeredCourseIds.has(maMonHoc)) return
+    // Don't allow selection if registration is not allowed or course is already registered
+    if (!isRegistrationAllowed || registeredCourseIds.has(maMonHoc)) return
     
     setSelectedCourseIds(prev => 
       prev.includes(maMonHoc) 
@@ -384,7 +400,7 @@ export default function DangKyHocPhanPage() {
                             variant={isSelected ? "secondary" : isRegistered ? "ghost" : "default"}
                             className="ml-4 shrink-0"
                             onClick={() => toggleCourse(course.maMonHoc)}
-                            disabled={isRegistered}
+                            disabled={isRegistered || !isRegistrationAllowed}
                           >
                             {isRegistered ? (
                               <><CheckCircle2 className="size-4 mr-1.5" /> Đã đăng ký</>
@@ -450,7 +466,7 @@ export default function DangKyHocPhanPage() {
 
                   <Button 
                     className="w-full h-11 text-base font-bold shadow-md shadow-primary/20" 
-                    disabled={selectedCourseIds.length === 0 || isRegistering}
+                    disabled={selectedCourseIds.length === 0 || isRegistering || !isRegistrationAllowed}
                     onClick={handleRegister}
                   >
                     {isRegistering ? (
@@ -465,6 +481,15 @@ export default function DangKyHocPhanPage() {
                 </div>
               </CardContent>
             </Card>
+
+            {!isRegistrationAllowed && (
+              <div className="mt-4 p-4 rounded-xl bg-destructive/10 border border-destructive/20 flex gap-3 items-start">
+                <AlertCircle className="size-5 text-destructive shrink-0 mt-0.5" />
+                <div className="text-xs text-muted-foreground leading-relaxed">
+                  Đã quá hạn đăng ký học phần. Để thay đổi học phần, vui lòng liên hệ phòng đào tạo.
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

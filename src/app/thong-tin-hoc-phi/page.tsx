@@ -463,7 +463,7 @@ export default function ThongTinHocPhiPage() {
                 <div className="p-4 rounded-xl bg-destructive/5 border border-destructive/10 flex gap-3 items-start animate-in fade-in slide-in-from-top-2">
                   <Info className="size-5 text-destructive shrink-0 mt-0.5" />
                   <div className="text-xs font-medium leading-relaxed">
-                    Bạn còn <span className="font-bold">{formatCurrency(selectedThongTin.SoTienConLai)}</span> chưa hoàn thành. Vui lòng thanh toán học phí đúng hạn tại phòng tài chính.
+                    Bạn còn <span className="font-bold">{formatCurrency(selectedThongTin.SoTienConLai)}</span> chưa hoàn thành. Bạn vui lòng thanh toán học phí đúng hạn.
                   </div>
                 </div>
               )}

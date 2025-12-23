@@ -42,6 +42,14 @@
   "/thong-tin-hoc-phi": {
     "permissions": ["SV-COBAN"],
     "type": "page"
+  },
+  "/api/lap-phieu-thu-hoc-phi": {
+    "permissions": ["SV-COBAN"],
+    "type": "api"
+  },
+  "/thanh-toan-hoc-phi": {
+    "permissions": ["SV-COBAN"],
+    "type": "page"
   }
 }
 

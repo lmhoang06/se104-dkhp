@@ -80,14 +80,21 @@ export async function POST(request: NextRequest) {
 		const deadline = new Date(hanDkhpEnv);
 		const now = new Date();
 		
-		if (!isNaN(deadline.getTime()) && now > deadline) {
-			return NextResponse.json(
-				{ 
-					message: 'Đã hết hạn đăng ký học phần cho học kỳ này', 
-					code: 'REGISTRATION_DEADLINE_EXCEEDED' 
-				},
-				{ status: 400 }
-			);
+		if (!isNaN(deadline.getTime())) {
+			// Only block if current date > deadline date (allow on deadline day)
+			// Compare by date only (ignore time)
+			const deadlineDate = new Date(deadline.getFullYear(), deadline.getMonth(), deadline.getDate());
+			const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+			
+			if (todayDate > deadlineDate) {
+				return NextResponse.json(
+					{ 
+						message: 'Đã hết hạn đăng ký học phần cho học kỳ này', 
+						code: 'REGISTRATION_DEADLINE_EXCEEDED' 
+					},
+					{ status: 400 }
+				);
+			}
 		}
 	}
 

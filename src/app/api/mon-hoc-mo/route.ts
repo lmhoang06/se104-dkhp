@@ -67,7 +67,8 @@ export async function GET(request: NextRequest) {
 			maHocKy,
 			namHoc,
 			courses,
-			config
+			config,
+			hanDkhp: process.env.HAN_DKHP ?? null
 		}, { status: 200 });
 
 	} catch (error) {

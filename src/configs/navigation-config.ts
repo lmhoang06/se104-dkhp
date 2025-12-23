@@ -15,6 +15,7 @@ export const navigationButtonGroups: Record<string, NavigationButtonGroup> = {
 		'Đăng ký học phần': '/dang-ky-hoc-phan',
 		'Kết quả đăng ký học phần': '/ket-qua-dang-ky-hoc-phan',
 		'Thông tin học phí': '/thong-tin-hoc-phi',
+		'Thanh toán học phí': '/thanh-toan-hoc-phi',
 	},
 	quantri: {
 		// 'Trang chủ': '/trang-chu',

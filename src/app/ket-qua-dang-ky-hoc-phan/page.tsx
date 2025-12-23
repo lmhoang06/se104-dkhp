@@ -171,7 +171,11 @@ export default function KetQuaDangKyHocPhanPage() {
 
     const deadline = new Date(systemConfig.hanDkhp)
     const now = new Date()
-    return now < deadline
+    // Only block if current date > deadline date (allow on deadline day)
+    // Compare by date only (ignore time)
+    const deadlineDate = new Date(deadline.getFullYear(), deadline.getMonth(), deadline.getDate())
+    const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    return todayDate <= deadlineDate
   }, [selectedPhieu, systemConfig])
 
   const calculateTotalCredits = (phieu: PhieuDangKyHocPhan) => {
@@ -446,7 +450,7 @@ export default function KetQuaDangKyHocPhanPage() {
                 <div className="text-xs text-muted-foreground leading-relaxed">
                   {isCancellable 
                     ? "Bạn đang trong thời gian cho phép thay đổi học phần. Có thể chọn học phần và nhấn Hủy đăng ký để thực hiện."
-                    : "Phiếu đăng ký này đã quá hạn hoặc không thuộc học kỳ hiện tại. Để thay đổi học phần, vui lòng liên hệ phòng đào tạo."}
+                    : "Phiếu đăng ký này đã quá hạn điều chỉnh hoặc không thuộc học kỳ hiện tại. Để thay đổi học phần, vui lòng liên hệ phòng đào tạo."}
                 </div>
               </div>
             )}
