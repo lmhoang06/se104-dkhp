@@ -1,103 +1,58 @@
-import Image from "next/image";
-
 export default function Home() {
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <main className="min-h-screen bg-background text-foreground">
+      <div className="mx-auto flex max-w-5xl flex-col gap-10 px-6 py-16 md:px-10 md:py-24">
+        <div className="flex flex-col gap-4">
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
+            CNPM - DKHP
+          </p>
+          <h1 className="text-3xl font-semibold leading-tight md:text-4xl">
+            Hệ thống quản lý đăng ký học phần và thu học phí
+          </h1>
+          <p className="max-w-3xl text-base leading-7 text-muted-foreground md:text-lg">
+            Nền tảng giúp sinh viên và quản trị viên tương tác, đăng ký học
+            phần, theo dõi nghĩa vụ học phí, và quản lý thông tin học tập một
+            cách nhất quán, an toàn.
+          </p>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+
+        <div className="rounded-2xl border bg-card px-6 py-8 shadow-md md:px-8">
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className="space-y-3">
+              <h2 className="text-xl font-semibold text-card-foreground">
+                Dành cho sinh viên
+              </h2>
+              <ul className="space-y-2 text-sm text-muted-foreground md:text-base">
+                <li>• Đăng ký, xem và chỉnh sửa kế hoạch học tập.</li>
+                <li>• Theo dõi tình trạng học phí và lịch thanh toán.</li>
+                <li>• Nhận thông báo thời hạn, lịch học và kết quả đăng ký.</li>
+              </ul>
+            </div>
+            <div className="space-y-3">
+              <h2 className="text-xl font-semibold text-card-foreground">
+                Dành cho quản trị viên
+              </h2>
+              <ul className="space-y-2 text-sm text-muted-foreground md:text-base">
+                <li>• Quản lý học phần, lớp mở và chỉ tiêu tuyển.</li>
+                <li>• Phê duyệt đăng ký và xử lý thay đổi lịch học.</li>
+                <li>• Theo dõi doanh thu, xuất báo cáo và hỗ trợ sinh viên.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="mt-8 flex flex-wrap gap-3">
+            <a
+              className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              href="/dang-nhap"
+            >
+              Đăng nhập hệ thống
+            </a>
+            <span className="inline-flex items-center rounded-lg border border-dashed border-muted px-3 py-2 text-xs font-medium text-muted-foreground">
+              Truy cập công khai – xem thông tin chung
+            </span>
+          </div>
+        </div>
+      </div>
+    </main>
   );
 }
