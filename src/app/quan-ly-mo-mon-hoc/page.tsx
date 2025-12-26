@@ -222,7 +222,7 @@ export default function QuanLyMoMonHocPage() {
   // Current HocKy and NamHoc (from environment variables, set from POST response)
   const [currentHocKy, setCurrentHocKy] = React.useState<string>("")
   const [currentNamHoc, setCurrentNamHoc] = React.useState<number | null>(null)
-  const [isLoadingCurrent, setIsLoadingCurrent] = React.useState(false)
+  const [, setIsLoadingCurrent] = React.useState(false)
 
   // Fetch current HocKy and NamHoc immediately when add view opens
   // Actively fetch from API endpoint
@@ -1019,7 +1019,7 @@ export default function QuanLyMoMonHocPage() {
                         }).length === 0 && searchMonHoc.trim() && (
                           <div className="py-8 text-center">
                             <p className="text-sm text-muted-foreground">
-                              Không tìm thấy môn học nào phù hợp với "{searchMonHoc}"
+                              Không tìm thấy môn học nào phù hợp với &quot;{searchMonHoc}&quot;
                             </p>
                           </div>
                         )}

@@ -306,20 +306,6 @@ export default function QuanLyHocPhiPage() {
     return result
   }, [allDeadlines, filterNamHoc, filterHocKy, filterDateFrom, filterDateTo, sortField, sortOrder])
 
-  // Group deadlines by HocKy-NamHoc
-  const groupedDeadlines = React.useMemo(() => {
-    const groups: Record<string, HanDongHocPhi[]> = {}
-    
-    filteredAndSortedDeadlines.forEach(deadline => {
-      const key = `${deadline.maHocKy}-${deadline.namHoc}`
-      if (!groups[key]) {
-        groups[key] = []
-      }
-      groups[key].push(deadline)
-    })
-    
-    return groups
-  }, [filteredAndSortedDeadlines])
 
   // Handle sort change
   const handleSort = (field: SortField) => {

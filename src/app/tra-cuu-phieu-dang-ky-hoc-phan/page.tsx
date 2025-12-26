@@ -68,7 +68,7 @@ export default function TraCuuPhieuDangKyHocPhanPage() {
 
   // Data state
   const [phieuList, setPhieuList] = React.useState<PhieuDangKyHocPhan[]>([])
-  const [systemConfig, setSystemConfig] = React.useState<SystemConfig | null>(null)
+  const [, setSystemConfig] = React.useState<SystemConfig | null>(null)
   const [isLoading, setIsLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   
@@ -142,7 +142,7 @@ export default function TraCuuPhieuDangKyHocPhanPage() {
     } finally {
       setIsLoading(false)
     }
-  }, [filterMaPhieu, filterMaHocKy, filterNamHoc])
+  }, [filterMaPhieu, filterMaHocKy, filterNamHoc, selectedPhieuId])
 
   React.useEffect(() => {
     if (isAuthenticated) {

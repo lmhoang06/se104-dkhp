@@ -104,7 +104,7 @@ export default function ThanhToanHocPhiPage() {
   
   // Deadline state
   const [deadlines, setDeadlines] = React.useState<HanDongHocPhi[]>([])
-  const [isLoadingDeadlines, setIsLoadingDeadlines] = React.useState(false)
+  const [, setIsLoadingDeadlines] = React.useState(false)
 
   // Selection state
   const [selectedPhieuId, setSelectedPhieuId] = React.useState<string | null>(null)

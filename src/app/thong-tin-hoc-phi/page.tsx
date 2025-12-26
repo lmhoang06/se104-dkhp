@@ -89,7 +89,7 @@ export default function ThongTinHocPhiPage() {
   
   // Deadline state
   const [deadlines, setDeadlines] = React.useState<HanDongHocPhi[]>([])
-  const [isLoadingDeadlines, setIsLoadingDeadlines] = React.useState(false)
+  const [, setIsLoadingDeadlines] = React.useState(false)
   
   // Selection state for ThongTinHocPhi view
   const [selectedPhieuId, setSelectedPhieuId] = React.useState<string | null>(null)

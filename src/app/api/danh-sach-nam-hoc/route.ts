@@ -2,7 +2,6 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getRouteAccessController } from '@/app/auth/container';
 import { getDb } from '@/app/db/drizzle';
 import { phieuDangKyHocPhan, monHocMo } from '@/db/schema';
-import { sql, desc } from 'drizzle-orm';
 
 export const runtime = 'nodejs';
 
