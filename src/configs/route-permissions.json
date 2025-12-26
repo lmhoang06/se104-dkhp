@@ -47,8 +47,68 @@
     "permissions": ["SV-COBAN"],
     "type": "api"
   },
+  "/api/lap-ho-so-sinh-vien": {
+    "permissions": ["QT-QLSV"],
+    "type": "api"
+  },
   "/thanh-toan-hoc-phi": {
     "permissions": ["SV-COBAN"],
+    "type": "page"
+  },
+  "/quan-ly-sinh-vien": {
+    "permissions": ["QT-QLSV"],
+    "type": "page"
+  },
+  "/api/danh-sach-sinh-vien": {
+    "permissions": ["QT-QLSV"],
+    "type": "api"
+  },
+  "/api/sinh-vien": {
+    "permissions": ["QT-QLSV"],
+    "type": "api"
+  },
+  "/api/cap-nhat-sinh-vien": {
+    "permissions": ["QT-QLSV"],
+    "type": "api"
+  },
+  "/api/danh-sach-nganh": {
+    "permissions": ["QT-QLSV", "QT-QLChuongTrinhHoc"],
+    "type": "api"
+  },
+  "/api/danh-sach-doi-tuong": {
+    "permissions": ["QT-QLSV"],
+    "type": "api"
+  },
+  "/api/danh-sach-xa-phuong": {
+    "permissions": ["QT-QLSV"],
+    "type": "api"
+  },
+  "/api/mon-hoc": {
+    "permissions": ["QT-QLMonHoc"],
+    "type": "api"
+  },
+  "/quan-ly-mon-hoc": {
+    "permissions": ["QT-QLMonHoc"],
+    "type": "page"
+  },
+  "/api/danh-sach-loai-mon-hoc": {
+    "permissions": ["QT-QLMonHoc"],
+    "type": "api"
+  },
+  "/quan-ly-chuong-trinh-hoc": {
+    "permissions": ["QT-QLChuongTrinhHoc"],
+    "type": "page"
+  },
+  "/api/chuong-trinh-hoc": {
+    "permissions": ["QT-QLChuongTrinhHoc"],
+    "type": "api"
+  },
+  "/tra-cuu-phieu-dang-ky-hoc-phan": {
+    "permissions": ["QT-COBAN"],
+    "type": "page"
+  },
+  "/tra-cuu-phieu-thu-hoc-phi": {
+    "permissions": ["QT-COBAN"],
     "type": "page"
   }
 }

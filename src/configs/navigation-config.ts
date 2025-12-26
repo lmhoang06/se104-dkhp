@@ -21,7 +21,9 @@ export const navigationButtonGroups: Record<string, NavigationButtonGroup> = {
 		// 'Trang chủ': '/trang-chu',
 		'Quản lý sinh viên': '/quan-ly-sinh-vien',
 		'Quản lý môn học': '/quan-ly-mon-hoc',
-		'Quản lý lớp học': '/quan-ly-lop-hoc',
+		'Quản lý chương trình học': '/quan-ly-chuong-trinh-hoc',
+		'Tra cứu phiếu đăng ký học phần': '/tra-cuu-phieu-dang-ky-hoc-phan',
+		'Tra cứu phiếu thu học phí': '/tra-cuu-phieu-thu-hoc-phi',
 	},
 };
 
