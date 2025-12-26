@@ -15,6 +15,7 @@ import {
   ArrowLeft,
   Banknote,
   AlertTriangle,
+  Calendar,
 } from "lucide-react"
 
 import {
@@ -74,6 +75,17 @@ type PhieuThuHocPhiResult = {
 
 type PaymentStep = "select" | "pseudo-payment" | "success" | "error"
 
+type HanDongHocPhi = {
+  maThoiHan: string
+  maHocKy: string
+  namHoc: number
+  thoiHanDong: string | null
+  hocKy: {
+    maHocKy: string
+    tenHocKy: string
+  } | null
+}
+
 // ============================================================================
 // COMPONENT
 // ============================================================================
@@ -89,6 +101,10 @@ export default function ThanhToanHocPhiPage() {
   const [thongTinList, setThongTinList] = React.useState<ThongTinHocPhi[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
+  
+  // Deadline state
+  const [deadlines, setDeadlines] = React.useState<HanDongHocPhi[]>([])
+  const [isLoadingDeadlines, setIsLoadingDeadlines] = React.useState(false)
 
   // Selection state
   const [selectedPhieuId, setSelectedPhieuId] = React.useState<string | null>(null)
@@ -159,11 +175,35 @@ export default function ThanhToanHocPhiPage() {
     }
   }, [selectedPhieuId])
 
+  // Fetch deadline data
+  const fetchDeadlines = React.useCallback(async () => {
+    setIsLoadingDeadlines(true)
+    try {
+      const authenticatedFetch = getAuthenticatedFetch()
+      const response = await authenticatedFetch("/api/lay-han-dong-hoc-phi")
+
+      if (!response.ok) {
+        // Silently fail - deadline is not critical
+        return
+      }
+
+      const data = await response.json()
+      if (data.data && Array.isArray(data.data)) {
+        setDeadlines(data.data)
+      }
+    } catch {
+      // Silently fail - deadline is not critical
+    } finally {
+      setIsLoadingDeadlines(false)
+    }
+  }, [])
+
   React.useEffect(() => {
     if (isAuthenticated) {
       fetchData()
+      fetchDeadlines()
     }
-  }, [isAuthenticated, fetchData])
+  }, [isAuthenticated, fetchData, fetchDeadlines])
 
   // Cleanup countdown on unmount
   React.useEffect(() => {
@@ -200,6 +240,42 @@ export default function ThanhToanHocPhiPage() {
   const calculateTotalCredits = (item: ThongTinHocPhi) => {
     return item.ctPhieuDangKyHocPhan.reduce((sum, ct) => sum + ct.soTinChi, 0)
   }
+
+  // Deadline helpers
+  const isDeadlinePassed = (deadlineDate: string | null): boolean => {
+    if (!deadlineDate) return false
+    const deadline = new Date(deadlineDate)
+    const now = new Date()
+    // Set time to start of day for comparison
+    deadline.setHours(0, 0, 0, 0)
+    now.setHours(0, 0, 0, 0)
+    return deadline < now
+  }
+
+  const formatDeadlineDate = (date: string | null): string => {
+    if (!date) return "Chưa có thông tin"
+    return new Date(date).toLocaleDateString("vi-VN", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    })
+  }
+
+  // Get relevant deadline for selected item or first available
+  const relevantDeadline = React.useMemo(() => {
+    if (deadlines.length === 0) return null
+    
+    // If there's a selected item, try to find matching deadline
+    if (selectedThongTin) {
+      const matching = deadlines.find(
+        (d) => d.maHocKy === selectedThongTin.maHocKy && d.namHoc === selectedThongTin.namHoc
+      )
+      if (matching) return matching
+    }
+    
+    // Otherwise return first deadline
+    return deadlines[0]
+  }, [deadlines, selectedThongTin])
 
   // Validation
   const validateAmount = (value: string): string | null => {
@@ -544,6 +620,61 @@ export default function ThanhToanHocPhiPage() {
   return (
     <div className="min-h-screen bg-background p-4 md:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
+        {/* Deadline Notification - Only show if there's remaining tuition */}
+        {relevantDeadline && thongTinList.length > 0 && (
+          <div
+            className={cn(
+              "flex items-start gap-3 p-4 rounded-lg border",
+              isDeadlinePassed(relevantDeadline.thoiHanDong)
+                ? "bg-destructive/5 border-destructive/30 dark:bg-destructive/10"
+                : "bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800"
+            )}
+          >
+            {isDeadlinePassed(relevantDeadline.thoiHanDong) ? (
+              <AlertCircle className="size-5 text-destructive shrink-0 mt-0.5" />
+            ) : (
+              <Calendar className="size-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+            )}
+            <div className="flex-1">
+              <p
+                className={cn(
+                  "font-semibold text-sm",
+                  isDeadlinePassed(relevantDeadline.thoiHanDong)
+                    ? "text-destructive"
+                    : "text-blue-800 dark:text-blue-200"
+                )}
+              >
+                {isDeadlinePassed(relevantDeadline.thoiHanDong)
+                  ? "Hạn đóng học phí đã qua"
+                  : "Hạn đóng học phí"}
+              </p>
+              <p
+                className={cn(
+                  "text-xs mt-1",
+                  isDeadlinePassed(relevantDeadline.thoiHanDong)
+                    ? "text-destructive/80"
+                    : "text-blue-700 dark:text-blue-300"
+                )}
+              >
+                {relevantDeadline.hocKy && (
+                  <>
+                    {relevantDeadline.hocKy.tenHocKy} ({relevantDeadline.maHocKy}) - Năm học{" "}
+                    {relevantDeadline.namHoc}:{" "}
+                  </>
+                )}
+                <span className="font-medium">
+                  {formatDeadlineDate(relevantDeadline.thoiHanDong)}
+                </span>
+                {isDeadlinePassed(relevantDeadline.thoiHanDong) && (
+                  <span className="ml-2 text-destructive font-semibold">
+                    (Đã quá hạn)
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
