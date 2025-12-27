@@ -1,4 +1,4 @@
-import { pgTable, varchar, smallint, boolean, date, numeric, index, primaryKey } from 'drizzle-orm/pg-core';
+import { pgTable, varchar, smallint, integer, boolean, date, numeric, index, primaryKey } from 'drizzle-orm/pg-core';
 import { relations, sql } from 'drizzle-orm';
 
 // Types and Roles Schema
@@ -175,6 +175,14 @@ export const ctBaoCaoThuHocPhi = pgTable('CT_BAOCAO_THUHOCPHI', {
 	idx: index('CT_BAOCAO_THUHOCPHI_index_4').on(table.maBaoCao, table.maSinhVien),
 }));
 
+export const thamSo = pgTable('THAMSO', {
+	id: boolean('id').notNull().unique().primaryKey(),
+	maHocKyHienTai: varchar('MaHocKyHienTai', { length: 255 }).notNull().unique(),
+	namHocHienTai: integer('NamHocHienTai').notNull(),
+	ngayBatDauDKHP: date('NgayBatDauDKHP').notNull(),
+	ngayKetThucDKHP: date('NgayKetThucDKHP').notNull(),
+});
+
 // Relations (optional but recommended for Drizzle)
 export const vaiTroRelations = relations(vaiTro, ({ many }) => ({
 	quyenHanVaiTro: many(quyenHanVaiTro),
@@ -284,7 +292,11 @@ export const chuongTrinhHocRelations = relations(chuongTrinhHoc, ({ one }) => ({
 	}),
 }));
 
-export const hocKyTrongNamRelations = relations(hocKyTrongNam, ({ many }) => ({
+export const hocKyTrongNamRelations = relations(hocKyTrongNam, ({ one, many }) => ({
+	thamSo: one(thamSo, {
+		fields: [hocKyTrongNam.maHocKy],
+		references: [thamSo.maHocKyHienTai],
+	}),
 	monHocMo: many(monHocMo),
 	phieuDangKyHocPhan: many(phieuDangKyHocPhan),
 	hanDongHocPhi: many(hanDongHocPhi),
@@ -380,5 +392,12 @@ export const ctBaoCaoThuHocPhiRelations = relations(ctBaoCaoThuHocPhi, ({ one })
 	sinhVien: one(sinhVien, {
 		fields: [ctBaoCaoThuHocPhi.maSinhVien],
 		references: [sinhVien.maSinhVien],
+	}),
+}));
+
+export const thamSoRelations = relations(thamSo, ({ one }) => ({
+	hocKyHienTai: one(hocKyTrongNam, {
+		fields: [thamSo.maHocKyHienTai],
+		references: [hocKyTrongNam.maHocKy],
 	}),
 }));

@@ -12,6 +12,16 @@ interface NavigationButtonsProps {
  * Navigation buttons component - Client rendered for active state detection.
  * Displays a group of navigation buttons with active state styling.
  */
+/**
+ * Extract the first segment from a pathname.
+ * Example: "/dang-ky-hoc-phan/something" -> "dang-ky-hoc-phan"
+ */
+function getFirstSegment(path: string): string {
+	// Remove leading slash and get the first segment
+	const segments = path.split('/').filter(Boolean);
+	return segments[0] || '';
+}
+
 export function NavigationButtons({ buttons }: NavigationButtonsProps) {
 	const pathname = usePathname();
 	const entries = Object.entries(buttons);
@@ -19,7 +29,9 @@ export function NavigationButtons({ buttons }: NavigationButtonsProps) {
 	return (
 		<nav className="flex items-center gap-1">
 			{entries.map(([name, route]) => {
-				const isActive = pathname === route;
+				const pathnameFirstSegment = getFirstSegment(pathname);
+				const routeFirstSegment = getFirstSegment(route);
+				const isActive = pathnameFirstSegment === routeFirstSegment;
 
 				return (
 					<Link

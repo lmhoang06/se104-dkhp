@@ -4,6 +4,7 @@ import { authErrorToHttp } from '@/app/auth/services/JwtService';
 import { getDb } from '@/app/db/drizzle';
 import { phieuDangKyHocPhan, ctPhieuDangKyHocPhan } from '@/db/schema';
 import { eq, and, inArray } from 'drizzle-orm';
+import { fetchThamSo } from '@/app/api/utils/tham-so';
 
 export const runtime = 'nodejs';
 
@@ -60,40 +61,70 @@ export async function POST(request: NextRequest) {
 		);
 	}
 
-	// 3.1 Kiểm tra thời hạn đăng ký (HAN_DKHP)
-	const hanDkhpStr = process.env.HAN_DKHP;
-	if (hanDkhpStr) {
-		const hanDkhp = new Date(hanDkhpStr);
-		const now = new Date();
-		if (now > hanDkhp) {
+	try {
+		// 3.1 Lấy thamso và kiểm tra thời hạn đăng ký (period-based)
+		const thamSo = await fetchThamSo(['maHocKyHienTai', 'namHocHienTai', 'ngayBatDauDKHP', 'ngayKetThucDKHP']);
+		
+		const envMaHocKy = thamSo.MaHocKyHienTai;
+		const envNamHoc = thamSo.NamHocHienTai;
+
+		if (!envMaHocKy || envNamHoc === undefined) {
 			return NextResponse.json(
-				{ message: 'Đã hết hạn đăng ký/hủy học phần', code: 'REGISTRATION_DEADLINE_PASSED' },
-				{ status: 400 }
+				{ message: 'Cấu hình hệ thống lỗi: Thiếu MaHocKyHienTai hoặc NamHocHienTai', code: 'SERVER_MISCONFIG' },
+				{ status: 500 }
 			);
 		}
-	}
 
-	// 3.2 Kiểm tra học kỳ và năm học từ biến môi trường
-	const envMaHocKy = process.env.MAHOCKY;
-	const envNamHoc = process.env.NAMHOC;
+		// 3.2 Kiểm tra thời gian đăng ký học phần (period-based)
+		const ngayBatDau = thamSo.NgayBatDauDKHP;
+		const ngayKetThuc = thamSo.NgayKetThucDKHP;
+		
+		if (ngayBatDau || ngayKetThuc) {
+			const now = new Date();
+			const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+			
+			// Check start date
+			if (ngayBatDau) {
+				const startDate = new Date(ngayBatDau);
+				const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+				
+				if (todayDate < startDateOnly) {
+					return NextResponse.json(
+						{ 
+							message: `Chưa đến thời gian đăng ký/hủy học phần. Thời gian bắt đầu từ ${startDateOnly.toLocaleDateString('vi-VN')}`, 
+							code: 'REGISTRATION_NOT_STARTED' 
+						},
+						{ status: 400 }
+					);
+				}
+			}
+			
+			// Check end date
+			if (ngayKetThuc) {
+				const endDate = new Date(ngayKetThuc);
+				const endDateOnly = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+				
+				if (todayDate > endDateOnly) {
+					return NextResponse.json(
+						{ 
+							message: `Đã hết hạn đăng ký/hủy học phần. Thời gian kết thúc vào ${endDateOnly.toLocaleDateString('vi-VN')}`, 
+							code: 'REGISTRATION_DEADLINE_PASSED' 
+						},
+						{ status: 400 }
+					);
+				}
+			}
+		}
 
-	if (!envMaHocKy || !envNamHoc) {
-		return NextResponse.json(
-			{ message: 'Cấu hình hệ thống lỗi: Thiếu MAHOCKY hoặc NAMHOC', code: 'SERVER_MISCONFIG' },
-			{ status: 500 }
-		);
-	}
+		const db = getDb();
 
-	const db = getDb();
-
-	try {
 		// 4. Kiểm tra quyền sở hữu phiếu và học kỳ/năm học
 		const existingPhieu = await db.query.phieuDangKyHocPhan.findFirst({
 			where: and(
 				eq(phieuDangKyHocPhan.maPhieu, maPhieu),
 				eq(phieuDangKyHocPhan.maSinhVien, sinhVien.maSinhVien),
 				eq(phieuDangKyHocPhan.maHocKy, envMaHocKy),
-				eq(phieuDangKyHocPhan.namHoc, parseInt(envNamHoc, 10))
+				eq(phieuDangKyHocPhan.namHoc, envNamHoc)
 			),
 		});
 
@@ -143,6 +174,12 @@ export async function POST(request: NextRequest) {
 
 	} catch (error) {
 		console.error('Lỗi khi hủy đăng ký học phần:', error);
+		if (error instanceof Error && error.message.includes('Không tìm thấy tham số hệ thống')) {
+			return NextResponse.json(
+				{ message: error.message, code: 'SERVER_MISCONFIG' },
+				{ status: 500 }
+			);
+		}
 		return NextResponse.json(
 			{ message: 'Lỗi máy chủ khi thực hiện hủy đăng ký học phần', code: 'INTERNAL_SERVER_ERROR' },
 			{ status: 500 }

@@ -55,7 +55,8 @@ type PhieuDangKyHocPhan = {
 type SystemConfig = {
   maHocKy: string | null
   namHoc: number | null
-  hanDkhp: string | null
+  ngayBatDauDKHP: string | null
+  ngayKetThucDKHP: string | null
 }
 
 type PhieuDangKyHocPhanResponse = {
@@ -167,15 +168,27 @@ export default function KetQuaDangKyHocPhanPage() {
     
     if (!isRightPeriod) return false
 
-    if (!systemConfig.hanDkhp) return true // No deadline set
+    // If no dates set, allow cancellation (backward compatible)
+    if (!systemConfig.ngayBatDauDKHP && !systemConfig.ngayKetThucDKHP) return true
 
-    const deadline = new Date(systemConfig.hanDkhp)
     const now = new Date()
-    // Only block if current date > deadline date (allow on deadline day)
-    // Compare by date only (ignore time)
-    const deadlineDate = new Date(deadline.getFullYear(), deadline.getMonth(), deadline.getDate())
     const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-    return todayDate <= deadlineDate
+    
+    // Check start date
+    if (systemConfig.ngayBatDauDKHP) {
+      const startDate = new Date(systemConfig.ngayBatDauDKHP)
+      const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate())
+      if (todayDate < startDateOnly) return false
+    }
+    
+    // Check end date
+    if (systemConfig.ngayKetThucDKHP) {
+      const endDate = new Date(systemConfig.ngayKetThucDKHP)
+      const endDateOnly = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate())
+      if (todayDate > endDateOnly) return false
+    }
+    
+    return true
   }, [selectedPhieu, systemConfig])
 
   const calculateTotalCredits = (phieu: PhieuDangKyHocPhan) => {
@@ -445,14 +458,70 @@ export default function KetQuaDangKyHocPhanPage() {
             </Card>
             
             {selectedPhieu && (
-              <div className="mt-4 p-4 rounded-xl bg-primary/5 border border-primary/10 flex gap-3 items-start">
-                <Info className="size-5 text-primary shrink-0 mt-0.5" />
-                <div className="text-xs text-muted-foreground leading-relaxed">
-                  {isCancellable 
-                    ? "Bạn đang trong thời gian cho phép thay đổi học phần. Có thể chọn học phần và nhấn Hủy đăng ký để thực hiện."
-                    : "Phiếu đăng ký này đã quá hạn điều chỉnh hoặc không thuộc học kỳ hiện tại. Để thay đổi học phần, vui lòng liên hệ phòng đào tạo."}
-                </div>
-              </div>
+              <>
+                {isCancellable ? (
+                  <div className="mt-4 p-4 rounded-xl bg-primary/5 border border-primary/10 flex gap-3 items-start">
+                    <Info className="size-5 text-primary shrink-0 mt-0.5" />
+                    <div className="text-xs text-muted-foreground leading-relaxed">
+                      {(() => {
+                        if (systemConfig && (systemConfig.ngayBatDauDKHP || systemConfig.ngayKetThucDKHP)) {
+                          const periodInfo: string[] = []
+                          if (systemConfig.ngayBatDauDKHP) {
+                            const startDate = new Date(systemConfig.ngayBatDauDKHP)
+                            periodInfo.push(`Bắt đầu: ${startDate.toLocaleDateString('vi-VN')}`)
+                          }
+                          if (systemConfig.ngayKetThucDKHP) {
+                            const endDate = new Date(systemConfig.ngayKetThucDKHP)
+                            periodInfo.push(`Kết thúc: ${endDate.toLocaleDateString('vi-VN')}`)
+                          }
+                          return `Bạn đang trong thời gian cho phép thay đổi học phần (${periodInfo.join(' - ')}). Có thể chọn học phần và nhấn Hủy đăng ký để thực hiện.`
+                        }
+                        return "Bạn đang trong thời gian cho phép thay đổi học phần. Có thể chọn học phần và nhấn Hủy đăng ký để thực hiện."
+                      })()}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-4 p-4 rounded-xl bg-destructive/10 border border-destructive/20 flex gap-3 items-start">
+                    <AlertCircle className="size-5 text-destructive shrink-0 mt-0.5" />
+                    <div className="text-xs text-muted-foreground leading-relaxed">
+                      {(() => {
+                        if (!systemConfig) {
+                          return "Phiếu đăng ký này không thuộc học kỳ hiện tại. Để thay đổi học phần, vui lòng liên hệ phòng đào tạo."
+                        }
+                        
+                        const isRightPeriod = 
+                          selectedPhieu.maHocKy === systemConfig.maHocKy && 
+                          selectedPhieu.namHoc === systemConfig.namHoc
+                        
+                        if (!isRightPeriod) {
+                          return "Phiếu đăng ký này không thuộc học kỳ hiện tại. Để thay đổi học phần, vui lòng liên hệ phòng đào tạo."
+                        }
+                        
+                        const now = new Date()
+                        const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+                        
+                        if (systemConfig.ngayBatDauDKHP) {
+                          const startDate = new Date(systemConfig.ngayBatDauDKHP)
+                          const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate())
+                          if (todayDate < startDateOnly) {
+                            return `Chưa đến thời gian điều chỉnh học phần. Thời gian điều chỉnh bắt đầu từ ${startDateOnly.toLocaleDateString('vi-VN')}.`
+                          }
+                        }
+                        
+                        if (systemConfig.ngayKetThucDKHP) {
+                          const endDate = new Date(systemConfig.ngayKetThucDKHP)
+                          const endDateOnly = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate())
+                          if (todayDate > endDateOnly) {
+                            return `Đã quá hạn điều chỉnh học phần. Thời gian điều chỉnh đã kết thúc vào ${endDateOnly.toLocaleDateString('vi-VN')}. Để thay đổi học phần, vui lòng liên hệ phòng đào tạo.`
+                          }
+                        }
+                        
+                        return "Không thể điều chỉnh học phần vào lúc này. Để thay đổi học phần, vui lòng liên hệ phòng đào tạo."
+                      })()}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>

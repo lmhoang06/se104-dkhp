@@ -158,6 +158,10 @@
   "/api/current-hoc-ky-nam-hoc": {
     "permissions": ["QT-COBAN"],
     "type": "api"
+  },
+  "/api/tham-so": {
+    "permissions": null,
+    "type": "api"
   }
 }
 

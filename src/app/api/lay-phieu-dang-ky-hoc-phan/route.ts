@@ -4,6 +4,7 @@ import { authErrorToHttp } from '@/app/auth/services/JwtService';
 import { getDb } from '@/app/db/drizzle';
 import { phieuDangKyHocPhan } from '@/db/schema';
 import { eq, and, SQL } from 'drizzle-orm';
+import { fetchThamSo } from '@/app/api/utils/tham-so';
 
 export const runtime = 'nodejs';
 
@@ -78,18 +79,28 @@ export async function GET(request: NextRequest) {
 			orderBy: (phieu, { desc }) => [desc(phieu.ngayLap)]
 		});
 
-		// 6. Trả về kết quả kèm cấu hình hệ thống
+		// 6. Lấy cấu hình hệ thống từ thamso
+		const thamSo = await fetchThamSo(['maHocKyHienTai', 'namHocHienTai', 'ngayBatDauDKHP', 'ngayKetThucDKHP']);
+
+		// 7. Trả về kết quả kèm cấu hình hệ thống
 		return NextResponse.json({ 
 			data: phieuList,
 			config: {
-				maHocKy: process.env.MAHOCKY,
-				namHoc: process.env.NAMHOC ? parseInt(process.env.NAMHOC, 10) : null,
-				hanDkhp: process.env.HAN_DKHP
+				maHocKy: thamSo.MaHocKyHienTai ?? null,
+				namHoc: thamSo.NamHocHienTai ?? null,
+				ngayBatDauDKHP: thamSo.NgayBatDauDKHP ?? null,
+				ngayKetThucDKHP: thamSo.NgayKetThucDKHP ?? null
 			}
 		}, { status: 200 });
 
 	} catch (error) {
 		console.error('Lỗi khi lấy danh sách phiếu đăng ký học phần:', error);
+		if (error instanceof Error && error.message.includes('Không tìm thấy tham số hệ thống')) {
+			return NextResponse.json(
+				{ message: error.message, code: 'SERVER_MISCONFIG' },
+				{ status: 500 }
+			);
+		}
 		return NextResponse.json(
 			{ message: 'Lỗi máy chủ khi lấy danh sách phiếu đăng ký học phần', code: 'INTERNAL_SERVER_ERROR' },
 			{ status: 500 }

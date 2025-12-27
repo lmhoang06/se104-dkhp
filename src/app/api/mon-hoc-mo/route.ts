@@ -3,6 +3,7 @@ import { getRouteAccessController } from '@/app/auth/container';
 import { getDb } from '@/app/db/drizzle';
 import { monHocMo, loaiMonHoc } from '@/db/schema';
 import { eq, and, inArray } from 'drizzle-orm';
+import { fetchThamSo } from '@/app/api/utils/tham-so';
 
 export const runtime = 'nodejs';
 
@@ -25,21 +26,22 @@ export async function GET(request: NextRequest) {
 		return NextResponse.json({ message: 'Không có quyền truy cập', code: 'INSUFFICIENT_PERMISSIONS' }, { status: 403 });
 	}
 
-	// 2. Lấy cấu hình học kỳ từ environment variables
-	const maHocKy = process.env.MAHOCKY;
-	const namHocStr = process.env.NAMHOC;
-	const namHoc = namHocStr ? parseInt(namHocStr, 10) : NaN;
-
-	if (!maHocKy || isNaN(namHoc)) {
-		return NextResponse.json(
-			{ message: 'Cấu hình hệ thống lỗi: Thiếu MAHOCKY hoặc NAMHOC', code: 'SERVER_MISCONFIG' },
-			{ status: 500 }
-		);
-	}
-
-	const db = getDb();
-
 	try {
+		// 2. Lấy cấu hình học kỳ từ thamso
+		const thamSo = await fetchThamSo(['maHocKyHienTai', 'namHocHienTai', 'ngayBatDauDKHP', 'ngayKetThucDKHP']);
+		
+		const maHocKy = thamSo.MaHocKyHienTai;
+		const namHoc = thamSo.NamHocHienTai;
+
+		if (!maHocKy || namHoc === undefined) {
+			return NextResponse.json(
+				{ message: 'Cấu hình hệ thống lỗi: Thiếu MaHocKyHienTai hoặc NamHocHienTai', code: 'SERVER_MISCONFIG' },
+				{ status: 500 }
+			);
+		}
+
+		const db = getDb();
+
 		// 3. Truy vấn danh sách môn học mở
 		const courses = await db.query.monHocMo.findMany({
 			where: and(
@@ -68,11 +70,18 @@ export async function GET(request: NextRequest) {
 			namHoc,
 			courses,
 			config,
-			hanDkhp: process.env.HAN_DKHP ?? null
+			ngayBatDauDKHP: thamSo.NgayBatDauDKHP ?? null,
+			ngayKetThucDKHP: thamSo.NgayKetThucDKHP ?? null
 		}, { status: 200 });
 
 	} catch (error) {
 		console.error('Lỗi khi lấy danh sách môn học mở:', error);
+		if (error instanceof Error && error.message.includes('Không tìm thấy tham số hệ thống')) {
+			return NextResponse.json(
+				{ message: error.message, code: 'SERVER_MISCONFIG' },
+				{ status: 500 }
+			);
+		}
 		return NextResponse.json(
 			{ message: 'Lỗi máy chủ khi lấy danh sách môn học mở', code: 'INTERNAL_SERVER_ERROR' },
 			{ status: 500 }

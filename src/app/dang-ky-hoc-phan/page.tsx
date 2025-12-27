@@ -50,7 +50,8 @@ type MonHocMoResponse = {
   namHoc: number
   courses: MonHocMo[]
   config: Record<string, number>
-  hanDkhp: string | null
+  ngayBatDauDKHP: string | null
+  ngayKetThucDKHP: string | null
 }
 
 type PhieuDangKyHocPhan = {
@@ -81,7 +82,8 @@ export default function DangKyHocPhanPage() {
   const [config, setConfig] = React.useState<Record<string, number>>({})
   const [maHocKy, setMaHocKy] = React.useState("")
   const [namHoc, setNamHoc] = React.useState<number | null>(null)
-  const [hanDkhp, setHanDkhp] = React.useState<string | null>(null)
+  const [ngayBatDauDKHP, setNgayBatDauDKHP] = React.useState<string | null>(null)
+  const [ngayKetThucDKHP, setNgayKetThucDKHP] = React.useState<string | null>(null)
   
   const [isLoading, setIsLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -132,7 +134,8 @@ export default function DangKyHocPhanPage() {
       setConfig(data.config)
       setMaHocKy(data.maHocKy)
       setNamHoc(data.namHoc)
-      setHanDkhp(data.hanDkhp)
+      setNgayBatDauDKHP(data.ngayBatDauDKHP)
+      setNgayKetThucDKHP(data.ngayKetThucDKHP)
     } catch {
       setError("Không thể kết nối máy chủ")
     } finally {
@@ -181,18 +184,30 @@ export default function DangKyHocPhanPage() {
     }
   }, [isAuthenticated, maHocKy, namHoc, fetchRegisteredCourses])
 
-  // Check if registration is allowed based on deadline
+  // Check if registration is allowed based on registration period
   const isRegistrationAllowed = React.useMemo(() => {
-    if (!hanDkhp) return true // No deadline set
+    // If no dates set, allow registration (backward compatible)
+    if (!ngayBatDauDKHP && !ngayKetThucDKHP) return true
     
-    const deadline = new Date(hanDkhp)
     const now = new Date()
-    // Only block if current date > deadline date (allow on deadline day)
-    // Compare by date only (ignore time)
-    const deadlineDate = new Date(deadline.getFullYear(), deadline.getMonth(), deadline.getDate())
     const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-    return todayDate <= deadlineDate
-  }, [hanDkhp])
+    
+    // Check start date
+    if (ngayBatDauDKHP) {
+      const startDate = new Date(ngayBatDauDKHP)
+      const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate())
+      if (todayDate < startDateOnly) return false
+    }
+    
+    // Check end date
+    if (ngayKetThucDKHP) {
+      const endDate = new Date(ngayKetThucDKHP)
+      const endDateOnly = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate())
+      if (todayDate > endDateOnly) return false
+    }
+    
+    return true
+  }, [ngayBatDauDKHP, ngayKetThucDKHP])
 
   // Search logic
   const filteredCourses = React.useMemo(() => {
@@ -486,7 +501,47 @@ export default function DangKyHocPhanPage() {
               <div className="mt-4 p-4 rounded-xl bg-destructive/10 border border-destructive/20 flex gap-3 items-start">
                 <AlertCircle className="size-5 text-destructive shrink-0 mt-0.5" />
                 <div className="text-xs text-muted-foreground leading-relaxed">
-                  Đã quá hạn đăng ký học phần. Để thay đổi học phần, vui lòng liên hệ phòng đào tạo.
+                  {(() => {
+                    const now = new Date()
+                    const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+                    
+                    if (ngayBatDauDKHP) {
+                      const startDate = new Date(ngayBatDauDKHP)
+                      const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate())
+                      if (todayDate < startDateOnly) {
+                        return `Chưa đến thời gian đăng ký học phần. Thời gian đăng ký bắt đầu từ ${startDateOnly.toLocaleDateString('vi-VN')}.`
+                      }
+                    }
+                    
+                    if (ngayKetThucDKHP) {
+                      const endDate = new Date(ngayKetThucDKHP)
+                      const endDateOnly = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate())
+                      if (todayDate > endDateOnly) {
+                        return `Đã quá hạn đăng ký học phần. Thời gian đăng ký đã kết thúc vào ${endDateOnly.toLocaleDateString('vi-VN')}. Để thay đổi học phần, vui lòng liên hệ phòng đào tạo.`
+                      }
+                    }
+                    
+                    return "Không thể đăng ký học phần vào lúc này."
+                  })()}
+                </div>
+              </div>
+            )}
+            {isRegistrationAllowed && (ngayBatDauDKHP || ngayKetThucDKHP) && (
+              <div className="mt-4 p-4 rounded-xl bg-primary/5 border border-primary/10 flex gap-3 items-start">
+                <Info className="size-5 text-primary shrink-0 mt-0.5" />
+                <div className="text-xs text-muted-foreground leading-relaxed">
+                  {(() => {
+                    const periodInfo: string[] = []
+                    if (ngayBatDauDKHP) {
+                      const startDate = new Date(ngayBatDauDKHP)
+                      periodInfo.push(`Bắt đầu: ${startDate.toLocaleDateString('vi-VN')}`)
+                    }
+                    if (ngayKetThucDKHP) {
+                      const endDate = new Date(ngayKetThucDKHP)
+                      periodInfo.push(`Kết thúc: ${endDate.toLocaleDateString('vi-VN')}`)
+                    }
+                    return `Thời gian đăng ký học phần: ${periodInfo.join(' - ')}`
+                  })()}
                 </div>
               </div>
             )}

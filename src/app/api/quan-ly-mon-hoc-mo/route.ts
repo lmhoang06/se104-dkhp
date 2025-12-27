@@ -3,6 +3,7 @@ import { getRouteAccessController } from '@/app/auth/container';
 import { getDb } from '@/app/db/drizzle';
 import { monHocMo, monHoc, hocKyTrongNam } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
+import { fetchThamSo } from '@/app/api/utils/tham-so';
 
 export const runtime = 'nodejs';
 
@@ -28,25 +29,40 @@ export async function GET(request: NextRequest) {
 	// 2. Check if this is a request for current HocKy-NamHoc
 	const searchParams = request.nextUrl.searchParams;
 	if (searchParams.get('current') === 'true') {
-		// Lấy cấu hình học kỳ từ environment variables
-		const maHocKy = process.env.MAHOCKY;
-		const namHocStr = process.env.NAMHOC;
-		const namHoc = namHocStr ? parseInt(namHocStr, 10) : NaN;
+		try {
+			// Lấy cấu hình học kỳ từ thamso
+			const thamSo = await fetchThamSo(['maHocKyHienTai', 'namHocHienTai']);
+			
+			const maHocKy = thamSo.MaHocKyHienTai;
+			const namHoc = thamSo.NamHocHienTai;
 
-		if (!maHocKy || isNaN(namHoc)) {
+			if (!maHocKy || namHoc === undefined) {
+				return NextResponse.json(
+					{ message: 'Cấu hình hệ thống lỗi: Thiếu MaHocKyHienTai hoặc NamHocHienTai', code: 'SERVER_MISCONFIG' },
+					{ status: 500 }
+				);
+			}
+
+			return NextResponse.json({
+				message: 'Lấy học kỳ và năm học hiện tại thành công',
+				data: {
+					maHocKy,
+					namHoc,
+				},
+			}, { status: 200 });
+		} catch (error) {
+			console.error('Lỗi khi lấy học kỳ và năm học hiện tại:', error);
+			if (error instanceof Error && error.message.includes('Không tìm thấy tham số hệ thống')) {
+				return NextResponse.json(
+					{ message: error.message, code: 'SERVER_MISCONFIG' },
+					{ status: 500 }
+				);
+			}
 			return NextResponse.json(
-				{ message: 'Cấu hình hệ thống lỗi: Thiếu MAHOCKY hoặc NAMHOC', code: 'SERVER_MISCONFIG' },
+				{ message: 'Lỗi máy chủ khi lấy học kỳ và năm học hiện tại', code: 'INTERNAL_SERVER_ERROR' },
 				{ status: 500 }
 			);
 		}
-
-		return NextResponse.json({
-			message: 'Lấy học kỳ và năm học hiện tại thành công',
-			data: {
-				maHocKy,
-				namHoc,
-			},
-		}, { status: 200 });
 	}
 
 	// 3. Original GET handler for fetching MonHocMo list
@@ -155,49 +171,49 @@ export async function POST(request: NextRequest) {
 		return NextResponse.json({ message: 'Không có quyền thực hiện thao tác này', code: 'INSUFFICIENT_PERMISSIONS' }, { status: 403 });
 	}
 
-	// 2. Lấy cấu hình học kỳ từ environment variables
-	const maHocKy = process.env.MAHOCKY;
-	const namHocStr = process.env.NAMHOC;
-	const namHoc = namHocStr ? parseInt(namHocStr, 10) : NaN;
-
-	if (!maHocKy || isNaN(namHoc)) {
-		return NextResponse.json(
-			{ message: 'Cấu hình hệ thống lỗi: Thiếu MAHOCKY hoặc NAMHOC', code: 'SERVER_MISCONFIG' },
-			{ status: 500 }
-		);
-	}
-
-	// 3. Đọc và validate body
-	let body: {
-		maMonHoc?: string;
-	};
-
 	try {
-		body = await request.json();
-	} catch {
-		return NextResponse.json({ message: 'Body JSON không hợp lệ', code: 'INVALID_INPUT' }, { status: 400 });
-	}
+		// 2. Lấy cấu hình học kỳ từ thamso
+		const thamSo = await fetchThamSo(['maHocKyHienTai', 'namHocHienTai']);
+		
+		const maHocKy = thamSo.MaHocKyHienTai;
+		const namHoc = thamSo.NamHocHienTai;
 
-	const { maMonHoc: maMonHocBody } = body;
+		if (!maHocKy || namHoc === undefined) {
+			return NextResponse.json(
+				{ message: 'Cấu hình hệ thống lỗi: Thiếu MaHocKyHienTai hoặc NamHocHienTai', code: 'SERVER_MISCONFIG' },
+				{ status: 500 }
+			);
+		}
 
-	// Validate required fields
-	if (typeof maMonHocBody !== 'string' || maMonHocBody.trim() === '') {
-		return NextResponse.json(
-			{ 
-				message: 'Thiếu hoặc không hợp lệ trường: maMonHoc', 
-				code: 'INVALID_INPUT',
-				data: {
-					maHocKy: maHocKy,
-					namHoc: namHoc,
-				}
-			},
-			{ status: 400 }
-		);
-	}
+		// 3. Đọc và validate body
+		let body: {
+			maMonHoc?: string;
+		};
 
-	const db = getDb();
+		try {
+			body = await request.json();
+		} catch {
+			return NextResponse.json({ message: 'Body JSON không hợp lệ', code: 'INVALID_INPUT' }, { status: 400 });
+		}
 
-	try {
+		const { maMonHoc: maMonHocBody } = body;
+
+		// Validate required fields
+		if (typeof maMonHocBody !== 'string' || maMonHocBody.trim() === '') {
+			return NextResponse.json(
+				{ 
+					message: 'Thiếu hoặc không hợp lệ trường: maMonHoc', 
+					code: 'INVALID_INPUT',
+					data: {
+						maHocKy: maHocKy,
+						namHoc: namHoc,
+					}
+				},
+				{ status: 400 }
+			);
+		}
+
+		const db = getDb();
 		// 4. Kiểm tra học kỳ tồn tại
 		const existingHocKy = await db.query.hocKyTrongNam.findFirst({
 			where: eq(hocKyTrongNam.maHocKy, maHocKy),
@@ -258,6 +274,12 @@ export async function POST(request: NextRequest) {
 
 	} catch (error) {
 		console.error('Lỗi khi thêm môn học vào danh sách môn học mở:', error);
+		if (error instanceof Error && error.message.includes('Không tìm thấy tham số hệ thống')) {
+			return NextResponse.json(
+				{ message: error.message, code: 'SERVER_MISCONFIG' },
+				{ status: 500 }
+			);
+		}
 		return NextResponse.json(
 			{ message: 'Lỗi máy chủ khi thêm môn học vào danh sách môn học mở', code: 'INTERNAL_SERVER_ERROR' },
 			{ status: 500 }
