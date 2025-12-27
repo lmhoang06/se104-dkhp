@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getRouteAccessController } from '@/app/auth/container';
 import { getDb } from '@/app/db/drizzle';
-import { monHocMo } from '@/db/schema';
-import { eq, and } from 'drizzle-orm';
+import { monHocMo, loaiMonHoc } from '@/db/schema';
+import { eq, and, inArray } from 'drizzle-orm';
 
 export const runtime = 'nodejs';
 
@@ -51,16 +51,16 @@ export async function GET(request: NextRequest) {
 			}
 		});
 
-		// 4. Lấy cấu hình số tiết một tín chỉ cho các loại môn học
-		const config: Record<string, number> = {};
+		// 4. Lấy cấu hình số tiết một tín chỉ cho các loại môn học từ database
 		const uniqueLoaiMonHoc = Array.from(new Set(courses.map(c => c.monHoc.maLoaiMonHoc)));
 		
-		for (const loai of uniqueLoaiMonHoc) {
-			const envVarName = `SO_TIET_MOT_TIN_CHI_${loai}`;
-			const value = process.env[envVarName];
-			if (value) {
-				config[loai] = Number(value);
-			}
+		const loaiMonHocList = await db.query.loaiMonHoc.findMany({
+			where: inArray(loaiMonHoc.maLoaiMonHoc, uniqueLoaiMonHoc),
+		});
+		
+		const config: Record<string, number> = {};
+		for (const loai of loaiMonHocList) {
+			config[loai.maLoaiMonHoc] = loai.soTietMotTinChi;
 		}
 
 		return NextResponse.json({

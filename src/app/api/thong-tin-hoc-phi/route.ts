@@ -40,18 +40,7 @@ export async function GET(request: NextRequest) {
 	const searchParams = request.nextUrl.searchParams;
 	const maPhieuDangKyHocPhanParam = searchParams.get('maPhieuDangKyHocPhan');
 
-	// 4. Lấy giá tiền từ môi trường
-	const giaLT = Number(process.env.GIA_MOT_TIN_CHI_LT);
-	const giaTH = Number(process.env.GIA_MOT_TIN_CHI_TH);
-
-	if (isNaN(giaLT) || isNaN(giaTH)) {
-		return NextResponse.json(
-			{ message: 'Cấu hình hệ thống lỗi: Thiếu giá tiền tín chỉ trong biến môi trường', code: 'SERVER_MISCONFIG' },
-			{ status: 500 }
-		);
-	}
-
-	// 5. Xây dựng filter
+	// 4. Xây dựng filter
 	const filters: SQL[] = [];
 	if (thongTinCoBan.maVaiTro === 'SINHVIEN') {
 		if (!currentSinhVien?.maSinhVien) {
@@ -69,7 +58,22 @@ export async function GET(request: NextRequest) {
 
 	const db = getDb();
 
+	// Helper to parse PostgreSQL MONEY type
+	const parseMoney = (val: string | number | null | undefined): number => {
+		if (val === null || val === undefined) return 0;
+		if (typeof val === 'number') return val;
+		return parseFloat(String(val).replace(/[^0-9.-]+/g, "")) || 0;
+	};
+
 	try {
+		// 5. Lấy danh sách loại môn học để xây dựng lookup map
+		const loaiMonHocList = await db.query.loaiMonHoc.findMany();
+		const giaLookup: Record<string, number> = {};
+		
+		for (const loai of loaiMonHocList) {
+			giaLookup[loai.maLoaiMonHoc] = parseMoney(loai.giaMotTinChi);
+		}
+
 		// 6. Truy vấn dữ liệu
 		const records = await db.query.phieuDangKyHocPhan.findMany({
 			where: filters.length > 0 ? and(...filters) : undefined,
@@ -92,19 +96,16 @@ export async function GET(request: NextRequest) {
 			}
 		});
 
-		// Helper to parse PostgreSQL MONEY type
-		const parseMoney = (val: string | number | null | undefined): number => {
-			if (val === null || val === undefined) return 0;
-			if (typeof val === 'number') return val;
-			return parseFloat(val.replace(/[^0-9.-]+/g, "")) || 0;
-		};
-
 		// 7. Tính toán các trường tài chính
 		const result = records.map((record) => {
 			// SoTienDangKy
 			const soTienDangKy = record.ctPhieuDangKyHocPhan.reduce((sum, ct) => {
-				const isLT = ct.monHoc.maLoaiMonHoc === 'LT';
-				const gia = isLT ? giaLT : giaTH;
+				const maLoaiMonHoc = ct.monHoc.maLoaiMonHoc;
+				const gia = giaLookup[maLoaiMonHoc];
+				if (gia === undefined) {
+					console.error(`Không tìm thấy giá tín chỉ cho loại môn học '${maLoaiMonHoc}'`);
+					return sum;
+				}
 				return sum + (ct.soTinChi * gia);
 			}, 0);
 

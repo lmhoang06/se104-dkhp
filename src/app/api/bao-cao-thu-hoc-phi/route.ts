@@ -39,18 +39,7 @@ export async function GET(request: NextRequest) {
 		return NextResponse.json({ message: 'Không có quyền thực hiện thao tác này', code: 'INSUFFICIENT_PERMISSIONS' }, { status: 403 });
 	}
 
-	// 2. Lấy giá tiền từ môi trường
-	const giaLT = Number(process.env.GIA_MOT_TIN_CHI_LT);
-	const giaTH = Number(process.env.GIA_MOT_TIN_CHI_TH);
-
-	if (isNaN(giaLT) || isNaN(giaTH)) {
-		return NextResponse.json(
-			{ message: 'Cấu hình hệ thống lỗi: Thiếu giá tiền tín chỉ trong biến môi trường', code: 'SERVER_MISCONFIG' },
-			{ status: 500 }
-		);
-	}
-
-	// 3. Lấy query params
+	// 2. Lấy query params
 	const searchParams = request.nextUrl.searchParams;
 	const maBaoCaoParam = searchParams.get('maBaoCao')?.trim();
 	const maHocKyParam = searchParams.get('maHocKy')?.trim();
@@ -204,18 +193,7 @@ export async function POST(request: NextRequest) {
 		return NextResponse.json({ message: 'Không có quyền thực hiện thao tác này', code: 'INSUFFICIENT_PERMISSIONS' }, { status: 403 });
 	}
 
-	// 2. Lấy giá tiền từ môi trường
-	const giaLT = Number(process.env.GIA_MOT_TIN_CHI_LT);
-	const giaTH = Number(process.env.GIA_MOT_TIN_CHI_TH);
-
-	if (isNaN(giaLT) || isNaN(giaTH)) {
-		return NextResponse.json(
-			{ message: 'Cấu hình hệ thống lỗi: Thiếu giá tiền tín chỉ trong biến môi trường', code: 'SERVER_MISCONFIG' },
-			{ status: 500 }
-		);
-	}
-
-	// 3. Đọc và validate body
+	// 2. Đọc và validate body
 	let body: { maHocKy?: string; namHoc?: number };
 	try {
 		body = await request.json();
@@ -240,6 +218,14 @@ export async function POST(request: NextRequest) {
 	const db = getDb();
 
 	try {
+		// 3. Lấy danh sách loại môn học để xây dựng lookup map
+		const loaiMonHocList = await db.query.loaiMonHoc.findMany();
+		const giaLookup: Record<string, number> = {};
+		
+		for (const loai of loaiMonHocList) {
+			giaLookup[loai.maLoaiMonHoc] = parseMoney(loai.giaMotTinChi);
+		}
+
 		// 4. Kiểm tra học kỳ tồn tại
 		const existingHocKy = await db.query.hocKyTrongNam.findFirst({
 			where: eq(hocKyTrongNam.maHocKy, maHocKyBody!),
@@ -310,8 +296,14 @@ export async function POST(request: NextRequest) {
 
 			// Tính SoTienDangKy từ CT_PHIEUDANGKYHOCPHAN
 			const soTienDangKy = phieu.ctPhieuDangKyHocPhan.reduce((sum, ct) => {
-				const isLT = ct.monHoc?.maLoaiMonHoc === 'LT';
-				const gia = isLT ? giaLT : giaTH;
+				const maLoaiMonHoc = ct.monHoc?.maLoaiMonHoc;
+				if (!maLoaiMonHoc) {
+					throw new Error(`Môn học ${ct.monHoc?.maMonHoc} không có loại môn học`);
+				}
+				const gia = giaLookup[maLoaiMonHoc];
+				if (gia === undefined) {
+					throw new Error(`Không tìm thấy giá tín chỉ cho loại môn học '${maLoaiMonHoc}'`);
+				}
 				return sum + (ct.soTinChi * gia);
 			}, 0);
 
@@ -367,6 +359,17 @@ export async function POST(request: NextRequest) {
 
 	} catch (error) {
 		console.error('Lỗi khi tạo báo cáo thu học phí:', error);
+		
+		if (error instanceof Error && error.message && (
+			error.message.includes('Không tìm thấy giá tín chỉ') ||
+			error.message.includes('không có loại môn học')
+		)) {
+			return NextResponse.json(
+				{ message: `Cấu hình hệ thống lỗi: ${error.message}`, code: 'SERVER_MISCONFIG' },
+				{ status: 500 }
+			);
+		}
+		
 		return NextResponse.json(
 			{ message: 'Lỗi máy chủ khi tạo báo cáo thu học phí', code: 'INTERNAL_SERVER_ERROR' },
 			{ status: 500 }

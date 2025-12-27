@@ -103,11 +103,15 @@
     "permissions": ["QT-QLChuongTrinhHoc"],
     "type": "api"
   },
-  "/tra-cuu-phieu-dang-ky-hoc-phan": {
+  "/tra-cuu": {
     "permissions": ["QT-COBAN"],
     "type": "page"
   },
-  "/tra-cuu-phieu-thu-hoc-phi": {
+  "/tra-cuu/phieu-dang-ky-hoc-phan": {
+    "permissions": ["QT-COBAN"],
+    "type": "page"
+  },
+  "/tra-cuu/phieu-thu-hoc-phi": {
     "permissions": ["QT-COBAN"],
     "type": "page"
   },

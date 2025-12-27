@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getAuthService, getRouteAccessController } from '@/app/auth/container';
 import { authErrorToHttp } from '@/app/auth/services/JwtService';
 import { getDb } from '@/app/db/drizzle';
-import { phieuDangKyHocPhan, ctPhieuDangKyHocPhan, monHocMo, monHoc, hocKyTrongNam } from '@/db/schema';
+import { phieuDangKyHocPhan, ctPhieuDangKyHocPhan, monHocMo, monHoc, hocKyTrongNam, loaiMonHoc } from '@/db/schema';
 import { eq, and, inArray } from 'drizzle-orm';
 
 export const runtime = 'nodejs';
@@ -150,6 +150,17 @@ export async function POST(request: NextRequest) {
 			where: inArray(monHoc.maMonHoc, danhSachMaMonHoc),
 		});
 
+		// 6.0.5 Lấy danh sách loại môn học để xây dựng lookup map
+		const uniqueLoaiMonHoc = Array.from(new Set(coursesInfo.map(c => c.maLoaiMonHoc)));
+		const loaiMonHocList = await db.query.loaiMonHoc.findMany({
+			where: inArray(loaiMonHoc.maLoaiMonHoc, uniqueLoaiMonHoc),
+		});
+		
+		const soTietLookup: Record<string, number> = {};
+		for (const loai of loaiMonHocList) {
+			soTietLookup[loai.maLoaiMonHoc] = loai.soTietMotTinChi;
+		}
+
 		// 6.1 Kiểm tra xem sinh viên đã có phiếu đăng ký cho học kỳ này chưa
 		const existingPhieu = await db.query.phieuDangKyHocPhan.findFirst({
 			where: and(
@@ -193,11 +204,10 @@ export async function POST(request: NextRequest) {
 
 			// Insert vào CT_PHIEUDANGKYHOCPHAN cho các môn học mới
 			const registrationDetails = newMonHocToRegister.map(course => {
-				const envVarName = `SO_TIET_MOT_TIN_CHI_${course.maLoaiMonHoc}`;
-				const soTietMotTinChi = Number(process.env[envVarName]);
+				const soTietMotTinChi = soTietLookup[course.maLoaiMonHoc];
 				
-				if (isNaN(soTietMotTinChi) || soTietMotTinChi <= 0) {
-					throw new Error(`Cấu hình hệ thống lỗi: Thiếu hoặc sai giá trị ${envVarName} trong biến môi trường`);
+				if (soTietMotTinChi === undefined || soTietMotTinChi <= 0) {
+					throw new Error(`Cấu hình hệ thống lỗi: Không tìm thấy số tiết một tín chỉ cho loại môn học '${course.maLoaiMonHoc}' trong cơ sở dữ liệu`);
 				}
 
 				const soTinChi = Math.floor(course.soTiet / soTietMotTinChi);
