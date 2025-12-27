@@ -3,6 +3,7 @@ import { getRouteAccessController } from '@/app/auth/container';
 import { getDb } from '@/app/db/drizzle';
 import { hanDongHocPhi } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
+import { fetchThamSo } from '@/app/api/utils/tham-so';
 
 export const runtime = 'nodejs';
 
@@ -11,8 +12,8 @@ export const runtime = 'nodejs';
  * 
  * GET /api/lay-han-dong-hoc-phi
  * Query params (optional):
- *   - maHocKy: lọc theo mã học kỳ (mặc định lấy từ env MAHOCKY)
- *   - namHoc: lọc theo năm học (mặc định lấy từ env NAMHOC)
+ *   - maHocKy: lọc theo mã học kỳ (mặc định lấy từ THAMSO)
+ *   - namHoc: lọc theo năm học (mặc định lấy từ THAMSO)
  */
 export async function GET(request: NextRequest) {
 	// 1. Kiểm tra quyền truy cập
@@ -28,17 +29,30 @@ export async function GET(request: NextRequest) {
 		return NextResponse.json({ message: 'Không có quyền thực hiện thao tác này', code: 'INSUFFICIENT_PERMISSIONS' }, { status: 403 });
 	}
 
-	// 2. Lấy query params hoặc sử dụng giá trị từ environment variables
+	// 2. Lấy query params hoặc sử dụng giá trị từ THAMSO
 	const searchParams = request.nextUrl.searchParams;
 	const maHocKyParam = searchParams.get('maHocKy')?.trim();
 	const namHocParam = searchParams.get('namHoc')?.trim();
 
-	// Sử dụng giá trị từ env nếu không có query params
-	const maHocKy = maHocKyParam || process.env.MAHOCKY;
-	const namHocStr = namHocParam || process.env.NAMHOC;
-	const namHoc = namHocStr ? parseInt(namHocStr, 10) : NaN;
+	let maHocKy: string | undefined = maHocKyParam;
+	let namHoc: number | undefined = namHocParam ? parseInt(namHocParam, 10) : undefined;
 
-	if (!maHocKy || isNaN(namHoc)) {
+	// Nếu không có query params, lấy từ THAMSO
+	if (!maHocKy || namHoc === undefined || isNaN(namHoc)) {
+		try {
+			const thamSo = await fetchThamSo(['maHocKyHienTai', 'namHocHienTai']);
+			maHocKy = maHocKy || thamSo.MaHocKyHienTai;
+			namHoc = namHoc || thamSo.NamHocHienTai;
+		} catch (error) {
+			console.error('Lỗi khi lấy tham số hệ thống:', error);
+			return NextResponse.json(
+				{ message: 'Không thể lấy tham số hệ thống', code: 'THAMSO_ERROR' },
+				{ status: 500 }
+			);
+		}
+	}
+
+	if (!maHocKy || namHoc === undefined || isNaN(namHoc)) {
 		return NextResponse.json(
 			{ message: 'Thiếu mã học kỳ hoặc năm học', code: 'MISSING_PARAMS' },
 			{ status: 400 }
