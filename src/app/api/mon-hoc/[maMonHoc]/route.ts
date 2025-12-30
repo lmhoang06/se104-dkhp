@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getRouteAccessController } from '@/app/auth/container';
 import { getDb } from '@/app/db/drizzle';
-import { monHoc, loaiMonHoc } from '@/db/schema';
+import { monHoc, loaiMonHoc, monHocMo, ctPhieuDangKyHocPhan } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 
 export const runtime = 'nodejs';
@@ -190,7 +190,26 @@ export async function DELETE(
 			);
 		}
 
-		// 4. Xóa môn học
+		// 4. Kiểm tra xem môn học có đang mở và có sinh viên đăng ký không
+		const openedCourse = await db.query.monHocMo.findFirst({
+			where: eq(monHocMo.maMonHoc, maMonHocParam)
+		});
+
+		if (openedCourse) {
+			// Kiểm tra xem có đăng ký nào cho môn học này không
+			const existingRegistration = await db.query.ctPhieuDangKyHocPhan.findFirst({
+				where: eq(ctPhieuDangKyHocPhan.maMonHoc, maMonHocParam)
+			});
+
+			if (existingRegistration) {
+				return NextResponse.json({
+					message: 'Không thể xóa môn học vì môn học đã mở và có sinh viên đăng ký',
+					code: 'COURSE_OPENED_WITH_REGISTRATIONS'
+				}, { status: 400 });
+			}
+		}
+
+		// 5. Xóa môn học
 		await db.transaction(async (tx) => {
 			await tx.delete(monHoc)
 				.where(eq(monHoc.maMonHoc, maMonHocParam));

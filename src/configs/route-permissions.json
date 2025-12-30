@@ -91,7 +91,19 @@
     "permissions": ["QT-QLMonHoc"],
     "type": "page"
   },
+  "/quan-ly-mon-hoc/mon-hoc": {
+    "permissions": ["QT-QLMonHoc"],
+    "type": "page"
+  },
+  "/quan-ly-mon-hoc/loai-mon-hoc": {
+    "permissions": ["QT-QLMonHoc"],
+    "type": "page"
+  },
   "/api/danh-sach-loai-mon-hoc": {
+    "permissions": ["QT-QLMonHoc"],
+    "type": "api"
+  },
+  "/api/loai-mon-hoc": {
     "permissions": ["QT-QLMonHoc"],
     "type": "api"
   },
@@ -135,7 +147,7 @@
     "permissions": ["QT-COBAN"],
     "type": "api"
   },
-  "/quan-ly-mo-mon-hoc": {
+  "/quan-ly-mon-hoc/mo-mon-hoc": {
     "permissions": ["QT-QLMonHocMo"],
     "type": "page"
   },
@@ -162,6 +174,30 @@
   "/api/tham-so": {
     "permissions": null,
     "type": "api"
+  },
+  "/api/quan-ly-khoa": {
+    "permissions": ["QT-COBAN"],
+    "type": "api"
+  },
+  "/api/quan-ly-nganh": {
+    "permissions": ["QT-COBAN"],
+    "type": "api"
+  },
+  "/api/quan-ly-doi-tuong": {
+    "permissions": ["QT-QLSV"],
+    "type": "api"
+  },
+  "/api/quan-ly-tinh-thanh": {
+    "permissions": ["QT-QLSV"],
+    "type": "api"
+  },
+  "/api/quan-ly-xa-phuong": {
+    "permissions": ["QT-QLSV"],
+    "type": "api"
+  },
+  "/quan-ly-sinh-vien/tinh-thanh-xa-phuong": {
+    "permissions": ["QT-QLSV"],
+    "type": "page"
   }
 }
 

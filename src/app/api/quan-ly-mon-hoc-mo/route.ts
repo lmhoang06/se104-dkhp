@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getRouteAccessController } from '@/app/auth/container';
 import { getDb } from '@/app/db/drizzle';
-import { monHocMo, monHoc, hocKyTrongNam } from '@/db/schema';
-import { eq, and } from 'drizzle-orm';
+import { monHocMo, monHoc, hocKyTrongNam, phieuDangKyHocPhan, ctPhieuDangKyHocPhan } from '@/db/schema';
+import { eq, and, inArray } from 'drizzle-orm';
 import { fetchThamSo } from '@/app/api/utils/tham-so';
 
 export const runtime = 'nodejs';
@@ -346,7 +346,34 @@ export async function DELETE(request: NextRequest) {
 			);
 		}
 
-		// 4. Xóa môn học khỏi danh sách môn học mở
+		// 4. Kiểm tra xem có sinh viên đã đăng ký môn học này trong học kỳ này chưa
+		const phieuList = await db.query.phieuDangKyHocPhan.findMany({
+			where: and(
+				eq(phieuDangKyHocPhan.maHocKy, maHocKyParam),
+				eq(phieuDangKyHocPhan.namHoc, namHoc)
+			)
+		});
+
+		const maPhieuList = phieuList.map(p => p.maPhieu);
+
+		if (maPhieuList.length > 0) {
+			// Kiểm tra xem có đăng ký nào cho môn học này không
+			const existingRegistration = await db.query.ctPhieuDangKyHocPhan.findFirst({
+				where: and(
+					eq(ctPhieuDangKyHocPhan.maMonHoc, maMonHocParam),
+					inArray(ctPhieuDangKyHocPhan.maPhieu, maPhieuList)
+				)
+			});
+
+			if (existingRegistration) {
+				return NextResponse.json({
+					message: 'Không thể xóa môn học vì đã có sinh viên đăng ký',
+					code: 'COURSE_HAS_REGISTRATIONS'
+				}, { status: 400 });
+			}
+		}
+
+		// 5. Xóa môn học khỏi danh sách môn học mở
 		await db.transaction(async (tx) => {
 			await tx.delete(monHocMo)
 				.where(and(
