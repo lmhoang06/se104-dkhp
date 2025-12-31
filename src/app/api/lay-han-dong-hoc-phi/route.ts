@@ -30,62 +30,69 @@ export async function GET(request: NextRequest) {
 		return NextResponse.json({ message: 'Không có quyền thực hiện thao tác này', code: 'INSUFFICIENT_PERMISSIONS' }, { status: 403 });
 	}
 
-	// 2. Lấy query params hoặc sử dụng giá trị từ THAMSO
-	const searchParams = request.nextUrl.searchParams;
-	const maHocKyParam = searchParams.get('maHocKy')?.trim();
-
-	let maHocKy: string | undefined = maHocKyParam;
-
-	// Nếu không có query params, lấy từ THAMSO
-	if (!maHocKy) {
-		try {
-			const thamSo = await fetchThamSo(['maHocKyHienTai']);
-			maHocKy = thamSo.MaHocKyHienTai;
-		} catch (error) {
-			console.error('Lỗi khi lấy tham số hệ thống:', error);
-			return NextResponse.json(
-				{ message: 'Không thể lấy tham số hệ thống', code: 'THAMSO_ERROR' },
-				{ status: 500 }
-			);
-		}
+	// 2. Always use current HocKy from THAMSO (ignore query params to ensure consistency)
+	let maHocKy: string | undefined;
+	try {
+		const thamSo = await fetchThamSo(['maHocKyHienTai']);
+		maHocKy = thamSo.MaHocKyHienTai;
+	} catch (error) {
+		console.error('Lỗi khi lấy tham số hệ thống:', error);
+		return NextResponse.json(
+			{ message: 'Không thể lấy tham số hệ thống', code: 'THAMSO_ERROR' },
+			{ status: 500 }
+		);
 	}
 
 	if (!maHocKy) {
 		return NextResponse.json(
-			{ message: 'Thiếu mã học kỳ', code: 'MISSING_PARAMS' },
-			{ status: 400 }
+			{ message: 'Cấu hình hệ thống lỗi: Thiếu MaHocKyHienTai', code: 'SERVER_MISCONFIG' },
+			{ status: 500 }
 		);
 	}
 
 	const db = getDb();
 
 	try {
-		// 3. Truy vấn học kỳ để lấy hạn đóng học phí (hanDongHocPhi is now in HOCKYTRONGNAM)
+		// 3. Truy vấn học kỳ hiện tại để lấy hạn đóng học phí (hanDongHocPhi is now in HOCKYTRONGNAM)
 		const hocKy = await db.query.hocKyTrongNam.findFirst({
 			where: eq(hocKyTrongNam.maHocKy, maHocKy),
 		});
 
 		if (!hocKy) {
 			return NextResponse.json(
-				{ message: `Không tìm thấy học kỳ với mã '${maHocKy}'`, code: 'HOC_KY_NOT_FOUND' },
+				{ message: `Không tìm thấy học kỳ hiện tại với mã '${maHocKy}'`, code: 'HOC_KY_NOT_FOUND' },
 				{ status: 404 }
 			);
 		}
 
-		// 4. Format dữ liệu trả về
+		// 4. Format dữ liệu trả về theo format frontend expects
 		// hanDongHocPhi is a date field which Drizzle returns as string in ISO format
-		const hanDongHocPhiStr = hocKy.hanDongHocPhi 
+		const thoiHanDong = hocKy.hanDongHocPhi 
 			? (typeof hocKy.hanDongHocPhi === 'string' 
 				? hocKy.hanDongHocPhi.split('T')[0] 
 				: new Date(hocKy.hanDongHocPhi).toISOString().split('T')[0])
 			: null;
 		
-		const result = {
+		// Format to match frontend HanDongHocPhi type
+		const result: Array<{
+			maThoiHan: string;
+			maHocKy: string;
+			namHoc: number;
+			thoiHanDong: string | null;
+			hocKy: {
+				maHocKy: string;
+				tenHocKy: string;
+			} | null;
+		}> = [{
+			maThoiHan: hocKy.maHocKy, // Use maHocKy as maThoiHan identifier
 			maHocKy: hocKy.maHocKy,
-			tenHocKy: hocKy.tenHocKy,
 			namHoc: hocKy.namHoc,
-			hanDongHocPhi: hanDongHocPhiStr,
-		};
+			thoiHanDong: thoiHanDong,
+			hocKy: {
+				maHocKy: hocKy.maHocKy,
+				tenHocKy: hocKy.tenHocKy,
+			},
+		}];
 
 		return NextResponse.json({
 			message: 'Lấy hạn đóng học phí thành công',

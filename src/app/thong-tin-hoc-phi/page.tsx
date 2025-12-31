@@ -273,11 +273,12 @@ export default function ThongTinHocPhiPage() {
     })
   }
 
-  // Get relevant deadline for selected item or first available
+  // Get relevant deadline for selected item or current HocKy deadline
+  // Note: API always returns the current HocKy's deadline (HanDongHocPhi)
   const relevantDeadline = React.useMemo(() => {
     if (deadlines.length === 0) return null
     
-    // If there's a selected item, try to find matching deadline
+    // If there's a selected item, try to find matching deadline by HocKy
     if (selectedThongTin) {
       const matching = deadlines.find(
         (d) => d.maHocKy === selectedThongTin.maHocKy && d.namHoc === selectedThongTin.namHoc
@@ -285,7 +286,7 @@ export default function ThongTinHocPhiPage() {
       if (matching) return matching
     }
     
-    // Otherwise return first deadline
+    // Otherwise return current HocKy's deadline (first/only item from API)
     return deadlines[0]
   }, [deadlines, selectedThongTin])
 
@@ -465,7 +466,7 @@ export default function ThongTinHocPhiPage() {
                                   {item.maPhieu}
                                 </span>
                                 <Badge variant="secondary" className="text-[10px] uppercase">
-                                  {item.maHocKy} - {item.namHoc}
+                                  {item.maHocKy}
                                 </Badge>
                               </div>
                               <ChevronRight className={cn(

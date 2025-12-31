@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getRouteAccessController } from '@/app/auth/container';
 import { getDb } from '@/app/db/drizzle';
 import { hocKyTrongNam, monHocMo, phieuDangKyHocPhan, baoCaoKqDkhp, baoCaoThuHocPhi } from '@/db/schema';
-import { eq, and } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 export const runtime = 'nodejs';
 
@@ -322,7 +322,6 @@ export async function PUT(request: NextRequest) {
 		let currentNamHoc = existingHocKy.namHoc;
 		let currentNgayBatDau = existingHocKy.ngayBatDauDKHP;
 		let currentNgayKetThuc = existingHocKy.ngayKetThucDKHP;
-		let currentHanDongHocPhi = existingHocKy.hanDongHocPhi;
 
 		if (tenHocKyBody !== undefined) {
 			if (typeof tenHocKyBody !== 'string' || tenHocKyBody.trim() === '') {
@@ -414,7 +413,6 @@ export async function PUT(request: NextRequest) {
 				);
 			}
 			updates.hanDongHocPhi = hanDongHocPhiBody.trim();
-			currentHanDongHocPhi = hanDongHocPhiBody.trim();
 		}
 
 		// Validate date range: start <= end

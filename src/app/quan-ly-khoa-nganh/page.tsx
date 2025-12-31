@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation"
 import { 
   Building2,
   GraduationCap,
-  BookOpen,
   Loader2, 
 } from "lucide-react"
 
@@ -17,9 +16,8 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import QuanLyKhoa from "./components/QuanLyKhoa"
 import QuanLyNganh from "./components/QuanLyNganh"
-import QuanLyChuongTrinhHoc from "./components/QuanLyChuongTrinhHoc"
 
-type ViewType = "khoa" | "nganh" | "chuong-trinh-hoc"
+type ViewType = "khoa" | "nganh"
 
 export default function QuanLyKhoaNganhPage() {
   const router = useRouter()
@@ -69,7 +67,7 @@ export default function QuanLyKhoaNganhPage() {
               Quản lý khoa ngành
             </h1>
             <p className="text-muted-foreground mt-1">
-              Quản lý khoa, ngành và chương trình học
+              Quản lý khoa và ngành
             </p>
           </div>
 
@@ -102,20 +100,6 @@ export default function QuanLyKhoaNganhPage() {
               <GraduationCap className="size-4 mr-2" />
               Ngành
             </Button>
-            <Button 
-              variant={activeView === "chuong-trinh-hoc" ? "secondary" : "ghost"}
-              size="sm"
-              className={cn(
-                "rounded-md px-4",
-                activeView === "chuong-trinh-hoc" && "bg-background shadow-sm text-primary font-semibold"
-              )}
-              onClick={() => {
-                setActiveView("chuong-trinh-hoc")
-              }}
-            >
-              <BookOpen className="size-4 mr-2" />
-              Chương trình học
-            </Button>
           </div>
         </div>
 
@@ -123,8 +107,6 @@ export default function QuanLyKhoaNganhPage() {
           <QuanLyKhoa />
         ) : activeView === "nganh" ? (
           <QuanLyNganh />
-        ) : activeView === "chuong-trinh-hoc" ? (
-          <QuanLyChuongTrinhHoc />
         ) : null}
       </div>
     </div>

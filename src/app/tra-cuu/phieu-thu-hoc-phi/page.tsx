@@ -50,6 +50,11 @@ export default function TraCuuPhieuThuHocPhiPage() {
   const [filterMaPhieu, setFilterMaPhieu] = React.useState("")
   const [filterMaPhieuDangKyHocPhan, setFilterMaPhieuDangKyHocPhan] = React.useState("")
   const [filterMaSinhVien, setFilterMaSinhVien] = React.useState("")
+  const [filterNgayLapFrom, setFilterNgayLapFrom] = React.useState("")
+  const [filterNgayLapTo, setFilterNgayLapTo] = React.useState("")
+  const [filterSoTienMin, setFilterSoTienMin] = React.useState("")
+  const [filterSoTienMax, setFilterSoTienMax] = React.useState("")
+  const [filterTrangThai, setFilterTrangThai] = React.useState("")
 
   // Initialize router and check auth
   React.useEffect(() => {
@@ -79,6 +84,10 @@ export default function TraCuuPhieuThuHocPhiPage() {
       // Build query params
       const params = new URLSearchParams()
       if (filterMaPhieuDangKyHocPhan) params.append('maPhieuDangKyHocPhan', filterMaPhieuDangKyHocPhan)
+      if (filterNgayLapFrom) params.append('ngayLapFrom', filterNgayLapFrom)
+      if (filterNgayLapTo) params.append('ngayLapTo', filterNgayLapTo)
+      if (filterSoTienMin) params.append('soTienMin', filterSoTienMin)
+      if (filterSoTienMax) params.append('soTienMax', filterSoTienMax)
       
       const queryString = params.toString()
       const url = `/api/lay-phieu-thu-hoc-phi${queryString ? `?${queryString}` : ''}`
@@ -98,7 +107,7 @@ export default function TraCuuPhieuThuHocPhiPage() {
     } finally {
       setIsLoading(false)
     }
-  }, [filterMaPhieuDangKyHocPhan])
+  }, [filterMaPhieuDangKyHocPhan, filterNgayLapFrom, filterNgayLapTo, filterSoTienMin, filterSoTienMax])
 
   React.useEffect(() => {
     if (isAuthenticated) {
@@ -122,8 +131,20 @@ export default function TraCuuPhieuThuHocPhiPage() {
       )
     }
     
+    // TrangThai filter (client-side only)
+    if (filterTrangThai && filterTrangThai !== "") {
+      // Currently all records are "Thành công", so filter accordingly
+      if (filterTrangThai === "Thành công") {
+        // All records pass (they're all "Thành công" for now)
+        // In the future, this would filter based on actual TrangThai field
+      } else {
+        // For other statuses, no records would match (since all are "Thành công")
+        result = []
+      }
+    }
+    
     return result
-  }, [phieuThuList, filterMaPhieu, filterMaSinhVien])
+  }, [phieuThuList, filterMaPhieu, filterMaSinhVien, filterTrangThai])
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount)
@@ -202,6 +223,58 @@ export default function TraCuuPhieuThuHocPhiPage() {
                     onChange={(e) => setFilterMaSinhVien(e.target.value)}
                   />
                 </div>
+                <div className="space-y-1">
+                  <label className="text-xs text-muted-foreground">Từ ngày</label>
+                  <Input
+                    type="date"
+                    className="border-primary/20 focus-visible:ring-primary/30"
+                    value={filterNgayLapFrom}
+                    onChange={(e) => setFilterNgayLapFrom(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs text-muted-foreground">Đến ngày</label>
+                  <Input
+                    type="date"
+                    className="border-primary/20 focus-visible:ring-primary/30"
+                    value={filterNgayLapTo}
+                    onChange={(e) => setFilterNgayLapTo(e.target.value)}
+                    min={filterNgayLapFrom || undefined}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs text-muted-foreground">Số tiền tối thiểu</label>
+                  <Input
+                    type="number"
+                    placeholder="0"
+                    className="border-primary/20 focus-visible:ring-primary/30"
+                    value={filterSoTienMin}
+                    onChange={(e) => setFilterSoTienMin(e.target.value)}
+                    min="0"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs text-muted-foreground">Số tiền tối đa</label>
+                  <Input
+                    type="number"
+                    placeholder="Không giới hạn"
+                    className="border-primary/20 focus-visible:ring-primary/30"
+                    value={filterSoTienMax}
+                    onChange={(e) => setFilterSoTienMax(e.target.value)}
+                    min={filterSoTienMin || "0"}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs text-muted-foreground">Trạng thái</label>
+                  <select
+                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring border-primary/20 focus-visible:ring-primary/30"
+                    value={filterTrangThai}
+                    onChange={(e) => setFilterTrangThai(e.target.value)}
+                  >
+                    <option value="">Tất cả</option>
+                    <option value="Thành công">Thành công</option>
+                  </select>
+                </div>
               </div>
             </div>
           </CardHeader>
@@ -221,7 +294,7 @@ export default function TraCuuPhieuThuHocPhiPage() {
             ) : filteredPhieuThu.length === 0 ? (
               <div className="py-20 text-center">
                 <p className="text-muted-foreground italic">
-                  {filterMaPhieu || filterMaPhieuDangKyHocPhan || filterMaSinhVien
+                  {filterMaPhieu || filterMaPhieuDangKyHocPhan || filterMaSinhVien || filterNgayLapFrom || filterNgayLapTo || filterSoTienMin || filterSoTienMax || filterTrangThai
                     ? "Không tìm thấy phiếu thu nào phù hợp" 
                     : "Chưa có phiếu thu học phí nào"}
                 </p>

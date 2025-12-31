@@ -78,8 +78,14 @@ export default function TraCuuPhieuDangKyHocPhanPage() {
   // Filter state
   const [filterMaPhieu, setFilterMaPhieu] = React.useState("")
   const [filterMaHocKy, setFilterMaHocKy] = React.useState("")
-  const [filterNamHoc, setFilterNamHoc] = React.useState("")
+  const [filterNamHoc, setFilterNamHoc] = React.useState<number | "">("")
   const [filterMaSinhVien, setFilterMaSinhVien] = React.useState("")
+  
+  // Dropdown data state
+  const [namHocList, setNamHocList] = React.useState<number[]>([])
+  const [hocKyList, setHocKyList] = React.useState<{ maHocKy: string; tenHocKy: string }[]>([])
+  const [isLoadingNamHoc, setIsLoadingNamHoc] = React.useState(false)
+  const [isLoadingHocKy, setIsLoadingHocKy] = React.useState(false)
 
   // Initialize router and check auth
   React.useEffect(() => {
@@ -100,6 +106,70 @@ export default function TraCuuPhieuDangKyHocPhanPage() {
     checkAuth()
   }, [router])
 
+  // Fetch NamHoc list
+  const fetchNamHocList = React.useCallback(async () => {
+    setIsLoadingNamHoc(true)
+    try {
+      const authenticatedFetch = getAuthenticatedFetch()
+      const response = await authenticatedFetch("/api/danh-sach-nam-hoc")
+
+      if (!response.ok) {
+        return
+      }
+
+      const data = await response.json()
+      setNamHocList(data.data ?? [])
+    } catch {
+      // Silently fail
+    } finally {
+      setIsLoadingNamHoc(false)
+    }
+  }, [])
+
+  // Fetch HocKy list based on selected NamHoc
+  const fetchHocKyList = React.useCallback(async () => {
+    if (!filterNamHoc || typeof filterNamHoc !== "number") {
+      setHocKyList([])
+      return
+    }
+
+    setIsLoadingHocKy(true)
+    try {
+      const authenticatedFetch = getAuthenticatedFetch()
+      const response = await authenticatedFetch(`/api/danh-sach-hoc-ky?namHoc=${filterNamHoc}`)
+
+      if (!response.ok) {
+        setHocKyList([])
+        return
+      }
+
+      const data = await response.json()
+      setHocKyList(data.data ?? [])
+    } catch {
+      setHocKyList([])
+    } finally {
+      setIsLoadingHocKy(false)
+    }
+  }, [filterNamHoc])
+
+  // Fetch dropdown data when authenticated
+  React.useEffect(() => {
+    if (isAuthenticated) {
+      fetchNamHocList()
+    }
+  }, [isAuthenticated, fetchNamHocList])
+
+  // Fetch HocKy when NamHoc changes
+  React.useEffect(() => {
+    if (isAuthenticated) {
+      fetchHocKyList()
+      // Clear MaHocKy when NamHoc changes
+      if (filterNamHoc === "" || typeof filterNamHoc !== "number") {
+        setFilterMaHocKy("")
+      }
+    }
+  }, [isAuthenticated, filterNamHoc, fetchHocKyList])
+
   // Fetch data
   const fetchPhieuList = React.useCallback(async () => {
     setIsLoading(true)
@@ -110,7 +180,7 @@ export default function TraCuuPhieuDangKyHocPhanPage() {
       const params = new URLSearchParams()
       if (filterMaPhieu) params.append('maPhieu', filterMaPhieu)
       if (filterMaHocKy) params.append('maHocKy', filterMaHocKy)
-      if (filterNamHoc) params.append('namHoc', filterNamHoc)
+      if (filterNamHoc && typeof filterNamHoc === "number") params.append('namHoc', filterNamHoc.toString())
       
       const queryString = params.toString()
       const url = `/api/lay-phieu-dang-ky-hoc-phan${queryString ? `?${queryString}` : ''}`
@@ -219,6 +289,55 @@ export default function TraCuuPhieuDangKyHocPhanPage() {
               <CardContent className="space-y-4">
                 {/* Filter Section */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-xs text-muted-foreground">Năm học</label>
+                    {isLoadingNamHoc ? (
+                      <div className="flex items-center gap-2 h-9">
+                        <Loader2 className="size-4 animate-spin text-primary/60" />
+                        <span className="text-sm text-muted-foreground">Đang tải...</span>
+                      </div>
+                    ) : (
+                      <select
+                        className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring border-primary/20 focus-visible:ring-primary/30"
+                        value={filterNamHoc === "" ? "" : filterNamHoc}
+                        onChange={(e) => {
+                          const value = e.target.value === "" ? "" : parseInt(e.target.value, 10)
+                          setFilterNamHoc(value)
+                          setFilterMaHocKy("") // Clear MaHocKy when NamHoc changes
+                        }}
+                      >
+                        <option value="">-- Tất cả năm học --</option>
+                        {namHocList.map((namHoc) => (
+                          <option key={namHoc} value={namHoc}>
+                            {namHoc}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs text-muted-foreground">Mã học kỳ</label>
+                    {isLoadingHocKy ? (
+                      <div className="flex items-center gap-2 h-9">
+                        <Loader2 className="size-4 animate-spin text-primary/60" />
+                        <span className="text-sm text-muted-foreground">Đang tải...</span>
+                      </div>
+                    ) : (
+                      <select
+                        className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring border-primary/20 focus-visible:ring-primary/30 disabled:opacity-50 disabled:cursor-not-allowed"
+                        value={filterMaHocKy}
+                        onChange={(e) => setFilterMaHocKy(e.target.value)}
+                        disabled={!filterNamHoc || typeof filterNamHoc !== "number"}
+                      >
+                        <option value="">-- Tất cả học kỳ --</option>
+                        {hocKyList.map((hocKy) => (
+                          <option key={hocKy.maHocKy} value={hocKy.maHocKy}>
+                            {hocKy.maHocKy} - {hocKy.tenHocKy}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                     <Input
@@ -226,25 +345,6 @@ export default function TraCuuPhieuDangKyHocPhanPage() {
                       className="pl-9 border-primary/20 focus-visible:ring-primary/30"
                       value={filterMaPhieu}
                       onChange={(e) => setFilterMaPhieu(e.target.value)}
-                    />
-                  </div>
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                    <Input
-                      placeholder="Mã học kỳ..."
-                      className="pl-9 border-primary/20 focus-visible:ring-primary/30"
-                      value={filterMaHocKy}
-                      onChange={(e) => setFilterMaHocKy(e.target.value)}
-                    />
-                  </div>
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                    <Input
-                      placeholder="Năm học..."
-                      className="pl-9 border-primary/20 focus-visible:ring-primary/30"
-                      type="number"
-                      value={filterNamHoc}
-                      onChange={(e) => setFilterNamHoc(e.target.value)}
                     />
                   </div>
                   <div className="relative">
@@ -273,7 +373,7 @@ export default function TraCuuPhieuDangKyHocPhanPage() {
                 ) : filteredPhieuList.length === 0 ? (
                   <div className="py-12 text-center">
                     <p className="text-muted-foreground italic">
-                      {filterMaPhieu || filterMaHocKy || filterNamHoc || filterMaSinhVien 
+                      {filterMaPhieu || filterMaHocKy || (filterNamHoc !== "" && typeof filterNamHoc === "number") || filterMaSinhVien 
                         ? "Không tìm thấy phiếu đăng ký nào phù hợp" 
                         : "Chưa có phiếu đăng ký học phần nào"}
                     </p>

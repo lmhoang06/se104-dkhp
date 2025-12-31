@@ -3,7 +3,7 @@ import { getAuthService, getRouteAccessController } from '@/app/auth/container';
 import { authErrorToHttp } from '@/app/auth/services/JwtService';
 import { getDb } from '@/app/db/drizzle';
 import { phieuThuHocPhi } from '@/db/schema';
-import { eq, and, SQL } from 'drizzle-orm';
+import { eq, and, SQL, gte, lte } from 'drizzle-orm';
 
 export const runtime = 'nodejs';
 
@@ -39,6 +39,10 @@ export async function GET(request: NextRequest) {
 	// 3. Lấy URL params
 	const searchParams = request.nextUrl.searchParams;
 	const maPhieuDangKyHocPhan = searchParams.get('maPhieuDangKyHocPhan');
+	const ngayLapFrom = searchParams.get('ngayLapFrom');
+	const ngayLapTo = searchParams.get('ngayLapTo');
+	const soTienMin = searchParams.get('soTienMin');
+	const soTienMax = searchParams.get('soTienMax');
 
 	// 4. Xây dựng filter
 	const filters: SQL[] = [];
@@ -57,6 +61,39 @@ export async function GET(request: NextRequest) {
 	// Filter theo mã phiếu đăng ký học phần nếu có
 	if (maPhieuDangKyHocPhan) {
 		filters.push(eq(phieuThuHocPhi.maPhieuDangKyHocPhan, maPhieuDangKyHocPhan));
+	}
+
+	// Filter theo ngày lập (date range)
+	// Date inputs are already in YYYY-MM-DD format
+	if (ngayLapFrom) {
+		// Validate date format (YYYY-MM-DD)
+		if (/^\d{4}-\d{2}-\d{2}$/.test(ngayLapFrom)) {
+			filters.push(gte(phieuThuHocPhi.ngayLap, ngayLapFrom));
+		} else {
+			console.warn('Invalid ngayLapFrom format:', ngayLapFrom);
+		}
+	}
+	if (ngayLapTo) {
+		// Validate date format (YYYY-MM-DD)
+		if (/^\d{4}-\d{2}-\d{2}$/.test(ngayLapTo)) {
+			filters.push(lte(phieuThuHocPhi.ngayLap, ngayLapTo));
+		} else {
+			console.warn('Invalid ngayLapTo format:', ngayLapTo);
+		}
+	}
+
+	// Filter theo số tiền (amount range)
+	if (soTienMin) {
+		const minAmount = parseFloat(soTienMin);
+		if (!isNaN(minAmount)) {
+			filters.push(gte(phieuThuHocPhi.soTienThu, minAmount.toString()));
+		}
+	}
+	if (soTienMax) {
+		const maxAmount = parseFloat(soTienMax);
+		if (!isNaN(maxAmount)) {
+			filters.push(lte(phieuThuHocPhi.soTienThu, maxAmount.toString()));
+		}
 	}
 
 	const db = getDb();
