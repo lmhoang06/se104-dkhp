@@ -163,11 +163,10 @@ export async function POST(request: NextRequest) {
 			);
 		}
 
-		// 5. Kiểm tra các môn học có trong danh mục môn học mở (MONHOCMO)
+		// 5. Kiểm tra các môn học có trong danh mục môn học mở (MONHOCMO no longer has NamHoc field)
 		const openedCourses = await db.query.monHocMo.findMany({
 			where: and(
 				eq(monHocMo.maHocKy, maHocKy),
-				eq(monHocMo.namHoc, namHoc),
 				inArray(monHocMo.maMonHoc, danhSachMaMonHoc)
 			),
 		});
@@ -202,12 +201,11 @@ export async function POST(request: NextRequest) {
 			soTietLookup[loai.maLoaiMonHoc] = loai.soTietMotTinChi;
 		}
 
-		// 6.1 Kiểm tra xem sinh viên đã có phiếu đăng ký cho học kỳ này chưa
+		// 6.1 Kiểm tra xem sinh viên đã có phiếu đăng ký cho học kỳ này chưa (PHIEUDANGKYHOCPHAN no longer has NamHoc field)
 		const existingPhieu = await db.query.phieuDangKyHocPhan.findFirst({
 			where: and(
 				eq(phieuDangKyHocPhan.maSinhVien, sinhVien.maSinhVien),
-				eq(phieuDangKyHocPhan.maHocKy, maHocKy),
-				eq(phieuDangKyHocPhan.namHoc, namHoc)
+				eq(phieuDangKyHocPhan.maHocKy, maHocKy)
 			),
 			with: {
 				ctPhieuDangKyHocPhan: true
@@ -233,10 +231,9 @@ export async function POST(request: NextRequest) {
 			if (!maPhieuToUse) {
 				isNewPhieu = true;
 
-				// Insert vào PHIEUDANGKYHOCPHAN - maPhieu và ngayLap được DB xử lý mặc định
+				// Insert vào PHIEUDANGKYHOCPHAN - maPhieu và ngayLap được DB trigger xử lý mặc định (PHIEUDANGKYHOCPHAN no longer has NamHoc field)
 				const [inserted] = await tx.insert(phieuDangKyHocPhan).values({
 					maHocKy,
-					namHoc,
 					maSinhVien: sinhVien.maSinhVien,
 				}).returning({ maPhieu: phieuDangKyHocPhan.maPhieu });
 

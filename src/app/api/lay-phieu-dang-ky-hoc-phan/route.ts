@@ -41,8 +41,7 @@ export async function GET(request: NextRequest) {
 	const searchParams = request.nextUrl.searchParams;
 	const maPhieu = searchParams.get('maPhieu');
 	const maHocKy = searchParams.get('maHocKy');
-	const namHocStr = searchParams.get('namHoc');
-	const namHoc = namHocStr ? parseInt(namHocStr, 10) : null;
+	// Note: namHoc is no longer a field in PHIEUDANGKYHOCPHAN, it comes from hocKy relation
 
 	// 4. Xây dựng filter
 	const filters: SQL[] = [];
@@ -58,15 +57,14 @@ export async function GET(request: NextRequest) {
 		filters.push(eq(phieuDangKyHocPhan.maSinhVien, sinhVien.maSinhVien));
 	}
 
-	// Filter theo URL params nếu có
+	// Filter theo URL params nếu có (PHIEUDANGKYHOCPHAN no longer has NamHoc field)
 	if (maPhieu) filters.push(eq(phieuDangKyHocPhan.maPhieu, maPhieu));
 	if (maHocKy) filters.push(eq(phieuDangKyHocPhan.maHocKy, maHocKy));
-	if (namHoc !== null && !isNaN(namHoc)) filters.push(eq(phieuDangKyHocPhan.namHoc, namHoc));
 
 	const db = getDb();
 
 	try {
-		// 5. Truy vấn danh sách phiếu và chi tiết
+		// 5. Truy vấn danh sách phiếu và chi tiết (include hocKy relation to get namHoc)
 		const phieuList = await db.query.phieuDangKyHocPhan.findMany({
 			where: filters.length > 0 ? and(...filters) : undefined,
 			with: {
@@ -74,7 +72,8 @@ export async function GET(request: NextRequest) {
 					with: {
 						monHoc: true
 					}
-				}
+				},
+				hocKy: true // Include hocKy to get namHoc
 			},
 			orderBy: (phieu, { desc }) => [desc(phieu.ngayLap)]
 		});

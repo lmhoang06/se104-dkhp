@@ -118,15 +118,28 @@ export async function POST(request: NextRequest) {
 
 		const db = getDb();
 
-		// 4. Kiểm tra quyền sở hữu phiếu và học kỳ/năm học
+		// 4. Kiểm tra quyền sở hữu phiếu và học kỳ (PHIEUDANGKYHOCPHAN no longer has NamHoc field)
 		const existingPhieu = await db.query.phieuDangKyHocPhan.findFirst({
 			where: and(
 				eq(phieuDangKyHocPhan.maPhieu, maPhieu),
 				eq(phieuDangKyHocPhan.maSinhVien, sinhVien.maSinhVien),
-				eq(phieuDangKyHocPhan.maHocKy, envMaHocKy),
-				eq(phieuDangKyHocPhan.namHoc, envNamHoc)
+				eq(phieuDangKyHocPhan.maHocKy, envMaHocKy)
 			),
+			with: {
+				hocKy: true // Include hocKy to verify namHoc if needed
+			}
 		});
+
+		// Verify namHoc matches if hocKy relation is available
+		if (existingPhieu?.hocKy && existingPhieu.hocKy.namHoc !== envNamHoc) {
+			return NextResponse.json(
+				{ 
+					message: 'Phiếu đăng ký không thuộc học kỳ hiện tại', 
+					code: 'INVALID_PHIEU' 
+				},
+				{ status: 400 }
+			);
+		}
 
 		if (!existingPhieu) {
 			return NextResponse.json(

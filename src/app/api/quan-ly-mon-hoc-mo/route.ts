@@ -67,24 +67,15 @@ export async function GET(request: NextRequest) {
 
 	// 3. Original GET handler for fetching MonHocMo list
 	/**
-	 * Lấy danh sách môn học mở cho một học kỳ và năm học.
+	 * Lấy danh sách môn học mở cho một học kỳ.
 	 * 
-	 * GET /api/quan-ly-mon-hoc-mo?maHocKy=HK1&namHoc=2024
+	 * GET /api/quan-ly-mon-hoc-mo?maHocKy=HK1
 	 */
 	const maHocKyParam = searchParams.get('maHocKy')?.trim();
-	const namHocParam = searchParams.get('namHoc')?.trim();
 
-	if (!maHocKyParam || !namHocParam) {
+	if (!maHocKyParam) {
 		return NextResponse.json(
-			{ message: 'Thiếu mã học kỳ hoặc năm học', code: 'MISSING_PARAMS' },
-			{ status: 400 }
-		);
-	}
-
-	const namHoc = parseInt(namHocParam, 10);
-	if (isNaN(namHoc)) {
-		return NextResponse.json(
-			{ message: 'Năm học không hợp lệ', code: 'INVALID_NAM_HOC' },
+			{ message: 'Thiếu mã học kỳ', code: 'MISSING_PARAMS' },
 			{ status: 400 }
 		);
 	}
@@ -92,7 +83,7 @@ export async function GET(request: NextRequest) {
 	const db = getDb();
 
 	try {
-		// 3. Kiểm tra học kỳ tồn tại
+		// 3. Kiểm tra học kỳ tồn tại và lấy thông tin
 		const existingHocKy = await db.query.hocKyTrongNam.findFirst({
 			where: eq(hocKyTrongNam.maHocKy, maHocKyParam),
 		});
@@ -104,12 +95,9 @@ export async function GET(request: NextRequest) {
 			);
 		}
 
-		// 4. Truy vấn danh sách môn học mở
+		// 4. Truy vấn danh sách môn học mở (MONHOCMO no longer has NamHoc field)
 		const courses = await db.query.monHocMo.findMany({
-			where: and(
-				eq(monHocMo.maHocKy, maHocKyParam),
-				eq(monHocMo.namHoc, namHoc)
-			),
+			where: eq(monHocMo.maHocKy, maHocKyParam),
 			with: {
 				monHoc: {
 					with: {
@@ -119,10 +107,10 @@ export async function GET(request: NextRequest) {
 			},
 		});
 
-		// 5. Format dữ liệu trả về
+		// 5. Format dữ liệu trả về (namHoc comes from hocKy relation)
 		const result = courses.map((item) => ({
 			maHocKy: item.maHocKy,
-			namHoc: item.namHoc,
+			namHoc: existingHocKy.namHoc, // Get from hocKy record
 			maMonHoc: item.maMonHoc,
 			monHoc: item.monHoc ? {
 				maMonHoc: item.monHoc.maMonHoc,
@@ -238,11 +226,10 @@ export async function POST(request: NextRequest) {
 			);
 		}
 
-		// 6. Kiểm tra môn học đã có trong danh sách môn học mở chưa
+		// 6. Kiểm tra môn học đã có trong danh sách môn học mở chưa (MONHOCMO no longer has NamHoc field)
 		const existingMonHocMo = await db.query.monHocMo.findFirst({
 			where: and(
 				eq(monHocMo.maHocKy, maHocKy),
-				eq(monHocMo.namHoc, namHoc),
 				eq(monHocMo.maMonHoc, maMonHocBody!)
 			),
 		});
@@ -254,11 +241,10 @@ export async function POST(request: NextRequest) {
 			);
 		}
 
-		// 7. Thêm môn học vào danh sách môn học mở
+		// 7. Thêm môn học vào danh sách môn học mở (MONHOCMO no longer has NamHoc field)
 		await db.transaction(async (tx) => {
 			await tx.insert(monHocMo).values({
 				maHocKy: maHocKy,
-				namHoc: namHoc,
 				maMonHoc: maMonHocBody!,
 			});
 		});
@@ -290,7 +276,7 @@ export async function POST(request: NextRequest) {
 /**
  * Xóa môn học khỏi danh sách môn học mở.
  * 
- * DELETE /api/quan-ly-mon-hoc-mo?maHocKy=HK1&namHoc=2024&maMonHoc=MH001
+ * DELETE /api/quan-ly-mon-hoc-mo?maHocKy=HK1&maMonHoc=MH001
  */
 export async function DELETE(request: NextRequest) {
 	// 1. Kiểm tra quyền truy cập
@@ -309,20 +295,11 @@ export async function DELETE(request: NextRequest) {
 	// 2. Lấy query params
 	const searchParams = request.nextUrl.searchParams;
 	const maHocKyParam = searchParams.get('maHocKy')?.trim();
-	const namHocParam = searchParams.get('namHoc')?.trim();
 	const maMonHocParam = searchParams.get('maMonHoc')?.trim();
 
-	if (!maHocKyParam || !namHocParam || !maMonHocParam) {
+	if (!maHocKyParam || !maMonHocParam) {
 		return NextResponse.json(
-			{ message: 'Thiếu mã học kỳ, năm học hoặc mã môn học', code: 'MISSING_PARAMS' },
-			{ status: 400 }
-		);
-	}
-
-	const namHoc = parseInt(namHocParam, 10);
-	if (isNaN(namHoc)) {
-		return NextResponse.json(
-			{ message: 'Năm học không hợp lệ', code: 'INVALID_NAM_HOC' },
+			{ message: 'Thiếu mã học kỳ hoặc mã môn học', code: 'MISSING_PARAMS' },
 			{ status: 400 }
 		);
 	}
@@ -330,11 +307,22 @@ export async function DELETE(request: NextRequest) {
 	const db = getDb();
 
 	try {
-		// 3. Kiểm tra môn học có trong danh sách môn học mở không
+		// 3. Kiểm tra học kỳ tồn tại để lấy namHoc
+		const existingHocKy = await db.query.hocKyTrongNam.findFirst({
+			where: eq(hocKyTrongNam.maHocKy, maHocKyParam),
+		});
+
+		if (!existingHocKy) {
+			return NextResponse.json(
+				{ message: `Không tìm thấy học kỳ với mã '${maHocKyParam}'`, code: 'HOC_KY_NOT_FOUND' },
+				{ status: 404 }
+			);
+		}
+
+		// 4. Kiểm tra môn học có trong danh sách môn học mở không (MONHOCMO no longer has NamHoc field)
 		const existingMonHocMo = await db.query.monHocMo.findFirst({
 			where: and(
 				eq(monHocMo.maHocKy, maHocKyParam),
-				eq(monHocMo.namHoc, namHoc),
 				eq(monHocMo.maMonHoc, maMonHocParam)
 			),
 		});
@@ -346,12 +334,9 @@ export async function DELETE(request: NextRequest) {
 			);
 		}
 
-		// 4. Kiểm tra xem có sinh viên đã đăng ký môn học này trong học kỳ này chưa
+		// 5. Kiểm tra xem có sinh viên đã đăng ký môn học này trong học kỳ này chưa (PHIEUDANGKYHOCPHAN no longer has NamHoc field)
 		const phieuList = await db.query.phieuDangKyHocPhan.findMany({
-			where: and(
-				eq(phieuDangKyHocPhan.maHocKy, maHocKyParam),
-				eq(phieuDangKyHocPhan.namHoc, namHoc)
-			)
+			where: eq(phieuDangKyHocPhan.maHocKy, maHocKyParam)
 		});
 
 		const maPhieuList = phieuList.map(p => p.maPhieu);
@@ -373,12 +358,11 @@ export async function DELETE(request: NextRequest) {
 			}
 		}
 
-		// 5. Xóa môn học khỏi danh sách môn học mở
+		// 6. Xóa môn học khỏi danh sách môn học mở (MONHOCMO no longer has NamHoc field)
 		await db.transaction(async (tx) => {
 			await tx.delete(monHocMo)
 				.where(and(
 					eq(monHocMo.maHocKy, maHocKyParam),
-					eq(monHocMo.namHoc, namHoc),
 					eq(monHocMo.maMonHoc, maMonHocParam)
 				));
 		});
@@ -387,7 +371,7 @@ export async function DELETE(request: NextRequest) {
 			message: 'Xóa môn học khỏi danh sách môn học mở thành công',
 			data: {
 				maHocKy: maHocKyParam,
-				namHoc: namHoc,
+				namHoc: existingHocKy.namHoc, // Get from hocKy record
 				maMonHoc: maMonHocParam,
 			},
 		}, { status: 200 });

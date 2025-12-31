@@ -1,19 +1,20 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getRouteAccessController } from '@/app/auth/container';
 import { getDb } from '@/app/db/drizzle';
-import { hanDongHocPhi } from '@/db/schema';
-import { eq, and } from 'drizzle-orm';
+import { hocKyTrongNam } from '@/db/schema';
+import { eq } from 'drizzle-orm';
 import { fetchThamSo } from '@/app/api/utils/tham-so';
 
 export const runtime = 'nodejs';
 
 /**
- * Lấy danh sách hạn đóng học phí.
+ * Lấy hạn đóng học phí cho học kỳ.
  * 
  * GET /api/lay-han-dong-hoc-phi
  * Query params (optional):
  *   - maHocKy: lọc theo mã học kỳ (mặc định lấy từ THAMSO)
- *   - namHoc: lọc theo năm học (mặc định lấy từ THAMSO)
+ * 
+ * Note: hanDongHocPhi is now a column in HOCKYTRONGNAM table, not a separate table.
  */
 export async function GET(request: NextRequest) {
 	// 1. Kiểm tra quyền truy cập
@@ -32,17 +33,14 @@ export async function GET(request: NextRequest) {
 	// 2. Lấy query params hoặc sử dụng giá trị từ THAMSO
 	const searchParams = request.nextUrl.searchParams;
 	const maHocKyParam = searchParams.get('maHocKy')?.trim();
-	const namHocParam = searchParams.get('namHoc')?.trim();
 
 	let maHocKy: string | undefined = maHocKyParam;
-	let namHoc: number | undefined = namHocParam ? parseInt(namHocParam, 10) : undefined;
 
 	// Nếu không có query params, lấy từ THAMSO
-	if (!maHocKy || namHoc === undefined || isNaN(namHoc)) {
+	if (!maHocKy) {
 		try {
-			const thamSo = await fetchThamSo(['maHocKyHienTai', 'namHocHienTai']);
-			maHocKy = maHocKy || thamSo.MaHocKyHienTai;
-			namHoc = namHoc || thamSo.NamHocHienTai;
+			const thamSo = await fetchThamSo(['maHocKyHienTai']);
+			maHocKy = thamSo.MaHocKyHienTai;
 		} catch (error) {
 			console.error('Lỗi khi lấy tham số hệ thống:', error);
 			return NextResponse.json(
@@ -52,9 +50,9 @@ export async function GET(request: NextRequest) {
 		}
 	}
 
-	if (!maHocKy || namHoc === undefined || isNaN(namHoc)) {
+	if (!maHocKy) {
 		return NextResponse.json(
-			{ message: 'Thiếu mã học kỳ hoặc năm học', code: 'MISSING_PARAMS' },
+			{ message: 'Thiếu mã học kỳ', code: 'MISSING_PARAMS' },
 			{ status: 400 }
 		);
 	}
@@ -62,38 +60,42 @@ export async function GET(request: NextRequest) {
 	const db = getDb();
 
 	try {
-		// 3. Truy vấn danh sách hạn đóng học phí
-		const deadlines = await db.query.hanDongHocPhi.findMany({
-			where: and(
-				eq(hanDongHocPhi.maHocKy, maHocKy),
-				eq(hanDongHocPhi.namHoc, namHoc)
-			),
-			with: {
-				hocKy: true,
-			},
+		// 3. Truy vấn học kỳ để lấy hạn đóng học phí (hanDongHocPhi is now in HOCKYTRONGNAM)
+		const hocKy = await db.query.hocKyTrongNam.findFirst({
+			where: eq(hocKyTrongNam.maHocKy, maHocKy),
 		});
 
+		if (!hocKy) {
+			return NextResponse.json(
+				{ message: `Không tìm thấy học kỳ với mã '${maHocKy}'`, code: 'HOC_KY_NOT_FOUND' },
+				{ status: 404 }
+			);
+		}
+
 		// 4. Format dữ liệu trả về
-		const result = deadlines.map((item) => ({
-			maThoiHan: item.maThoiHan,
-			maHocKy: item.maHocKy,
-			namHoc: item.namHoc,
-			thoiHanDong: item.thoiHanDong,
-			hocKy: item.hocKy ? {
-				maHocKy: item.hocKy.maHocKy,
-				tenHocKy: item.hocKy.tenHocKy,
-			} : null,
-		}));
+		// hanDongHocPhi is a date field which Drizzle returns as string in ISO format
+		const hanDongHocPhiStr = hocKy.hanDongHocPhi 
+			? (typeof hocKy.hanDongHocPhi === 'string' 
+				? hocKy.hanDongHocPhi.split('T')[0] 
+				: new Date(hocKy.hanDongHocPhi).toISOString().split('T')[0])
+			: null;
+		
+		const result = {
+			maHocKy: hocKy.maHocKy,
+			tenHocKy: hocKy.tenHocKy,
+			namHoc: hocKy.namHoc,
+			hanDongHocPhi: hanDongHocPhiStr,
+		};
 
 		return NextResponse.json({
-			message: 'Lấy danh sách hạn đóng học phí thành công',
+			message: 'Lấy hạn đóng học phí thành công',
 			data: result,
 		}, { status: 200 });
 
 	} catch (error) {
-		console.error('Lỗi khi lấy danh sách hạn đóng học phí:', error);
+		console.error('Lỗi khi lấy hạn đóng học phí:', error);
 		return NextResponse.json(
-			{ message: 'Lỗi máy chủ khi lấy danh sách hạn đóng học phí', code: 'INTERNAL_SERVER_ERROR' },
+			{ message: 'Lỗi máy chủ khi lấy hạn đóng học phí', code: 'INTERNAL_SERVER_ERROR' },
 			{ status: 500 }
 		);
 	}

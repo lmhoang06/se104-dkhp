@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
 			);
 		}
 
-		// 5. Insert phiếu thu học phí - maPhieu và ngayLap do DB tự sinh
+		// 5. Insert phiếu thu học phí - maPhieu và ngayLap do DB trigger tự sinh
 		const [inserted] = await db.insert(phieuThuHocPhi).values({
 			maPhieuDangKyHocPhan: maPhieuDKHP,
 			maSinhVien: sinhVien.maSinhVien,

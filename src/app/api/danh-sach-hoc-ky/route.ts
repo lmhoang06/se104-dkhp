@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getRouteAccessController } from '@/app/auth/container';
 import { getDb } from '@/app/db/drizzle';
-import { phieuDangKyHocPhan, monHocMo, hocKyTrongNam } from '@/db/schema';
-import { eq, inArray } from 'drizzle-orm';
+import { hocKyTrongNam } from '@/db/schema';
+import { eq } from 'drizzle-orm';
 
 export const runtime = 'nodejs';
 
@@ -49,30 +49,14 @@ export async function GET(request: NextRequest) {
 	const db = getDb();
 
 	try {
-		// Lấy danh sách học kỳ từ PHIEUDANGKYHOCPHAN và MONHOCMO cho năm học cụ thể
-		const hocKyFromPhieu = await db
-			.selectDistinct({ maHocKy: phieuDangKyHocPhan.maHocKy })
-			.from(phieuDangKyHocPhan)
-			.where(eq(phieuDangKyHocPhan.namHoc, namHoc));
-
-		const hocKyFromMonHocMo = await db
-			.selectDistinct({ maHocKy: monHocMo.maHocKy })
-			.from(monHocMo)
-			.where(eq(monHocMo.namHoc, namHoc));
-
-		// Kết hợp và loại bỏ trùng lặp
-		const allMaHocKy = new Set<string>();
-		hocKyFromPhieu.forEach((item) => allMaHocKy.add(item.maHocKy));
-		hocKyFromMonHocMo.forEach((item) => allMaHocKy.add(item.maHocKy));
-
-		// Lấy thông tin chi tiết từ HOCKYTRONGNAM
+		// Lấy danh sách học kỳ từ HOCKYTRONGNAM cho năm học cụ thể
+		// Note: HOCKYTRONGNAM now contains NamHoc field directly
 		const hocKyList = await db.query.hocKyTrongNam.findMany({
-			where: inArray(hocKyTrongNam.maHocKy, Array.from(allMaHocKy)),
+			where: eq(hocKyTrongNam.namHoc, namHoc),
 		});
 
 		// Sắp xếp theo mã học kỳ
 		const sortedHocKy = hocKyList
-			.filter((h) => allMaHocKy.has(h.maHocKy))
 			.map((h) => ({
 				maHocKy: h.maHocKy,
 				tenHocKy: h.tenHocKy,

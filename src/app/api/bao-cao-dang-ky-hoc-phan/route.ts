@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getRouteAccessController } from '@/app/auth/container';
 import { getDb } from '@/app/db/drizzle';
 import { baoCaoKqDkhp, ctBaoCaoKqDkhp, phieuDangKyHocPhan, hocKyTrongNam } from '@/db/schema';
-import { eq, and, desc } from 'drizzle-orm';
+import { eq, and, desc, inArray, sql } from 'drizzle-orm';
 
 export const runtime = 'nodejs';
 
@@ -112,12 +112,17 @@ export async function GET(request: NextRequest) {
 				return sortOrder === 'asc' ? compare : -compare;
 			});
 
+			// Get namHoc from hocKy relation
+			const hocKy = await db.query.hocKyTrongNam.findFirst({
+				where: eq(hocKyTrongNam.maHocKy, baoCao.maHocKy),
+			});
+
 			return NextResponse.json({
 				message: 'Lấy chi tiết báo cáo thành công',
 				data: {
 					maBaoCao: baoCao.maBaoCao,
 					maHocKy: baoCao.maHocKy,
-					namHoc: baoCao.namHoc,
+					namHoc: hocKy?.namHoc ?? null, // Get from hocKy relation
 					chiTiet: details,
 				},
 			}, { status: 200 });
@@ -130,22 +135,41 @@ export async function GET(request: NextRequest) {
 			filters.push(eq(baoCaoKqDkhp.maHocKy, maHocKyParam));
 		}
 
+		// Note: namHoc is no longer a field in BAOCAO_KQ_DKHP
+		// If namHocParam is provided, we need to filter by finding hocKy with matching namHoc first
+		let hocKyWithNamHoc: string[] | undefined;
 		if (namHocParam) {
 			const namHoc = parseInt(namHocParam, 10);
 			if (!isNaN(namHoc)) {
-				filters.push(eq(baoCaoKqDkhp.namHoc, namHoc));
+				const hocKyList = await db.query.hocKyTrongNam.findMany({
+					where: eq(hocKyTrongNam.namHoc, namHoc),
+				});
+				hocKyWithNamHoc = hocKyList.map(h => h.maHocKy);
+				if (hocKyWithNamHoc.length > 0) {
+					// Filter by maHocKy that match the namHoc
+					filters.push(inArray(baoCaoKqDkhp.maHocKy, hocKyWithNamHoc));
+				} else {
+					// No hocKy found with this namHoc, return empty result
+					return NextResponse.json({
+						message: 'Lấy danh sách báo cáo thành công',
+						data: [],
+					}, { status: 200 });
+				}
 			}
 		}
 
 		const reports = await db.query.baoCaoKqDkhp.findMany({
 			where: filters.length > 0 ? and(...filters) : undefined,
-			orderBy: [desc(baoCaoKqDkhp.namHoc), desc(baoCaoKqDkhp.maHocKy)],
+			with: {
+				hocKy: true, // Include hocKy to get namHoc
+			},
+			orderBy: [desc(baoCaoKqDkhp.maHocKy)],
 		});
 
 		const result = reports.map((report) => ({
 			maBaoCao: report.maBaoCao,
 			maHocKy: report.maHocKy,
-			namHoc: report.namHoc,
+			namHoc: report.hocKy?.namHoc ?? null, // Get namHoc from hocKy relation
 		}));
 
 		return NextResponse.json({
@@ -182,62 +206,54 @@ export async function POST(request: NextRequest) {
 		return NextResponse.json({ message: 'Không có quyền thực hiện thao tác này', code: 'INSUFFICIENT_PERMISSIONS' }, { status: 403 });
 	}
 
-	// 2. Đọc và validate body
-	let body: { maHocKy?: string; namHoc?: number };
-	try {
-		body = await request.json();
-	} catch {
-		return NextResponse.json({ message: 'Body JSON không hợp lệ', code: 'INVALID_INPUT' }, { status: 400 });
-	}
-
-	const { maHocKy: maHocKyBody, namHoc: namHocBody } = body;
-
-	// Validate required fields
-	const missingFields: string[] = [];
-	if (typeof maHocKyBody !== 'string' || maHocKyBody.trim() === '') missingFields.push('maHocKy');
-	if (typeof namHocBody !== 'number' || namHocBody <= 0) missingFields.push('namHoc');
-
-	if (missingFields.length > 0) {
-		return NextResponse.json(
-			{ message: `Thiếu hoặc không hợp lệ các trường: ${missingFields.join(', ')}`, code: 'INVALID_INPUT' },
-			{ status: 400 }
-		);
-	}
-
-	const db = getDb();
-
-	try {
-		// 3. Kiểm tra học kỳ tồn tại
-		const existingHocKy = await db.query.hocKyTrongNam.findFirst({
-			where: eq(hocKyTrongNam.maHocKy, maHocKyBody!),
-		});
-
-		if (!existingHocKy) {
-			return NextResponse.json(
-				{ message: `Không tìm thấy học kỳ với mã '${maHocKyBody}'`, code: 'HOC_KY_NOT_FOUND' },
-				{ status: 404 }
-			);
+		// 2. Đọc và validate body
+		let body: { maHocKy?: string };
+		try {
+			body = await request.json();
+		} catch {
+			return NextResponse.json({ message: 'Body JSON không hợp lệ', code: 'INVALID_INPUT' }, { status: 400 });
 		}
 
-		// 4. Kiểm tra năm học hợp lệ
-		const currentYear = new Date().getFullYear();
-		if (namHocBody! < currentYear - 5 || namHocBody! > currentYear + 5) {
+		const { maHocKy: maHocKyBody } = body;
+
+		// Validate required fields
+		if (typeof maHocKyBody !== 'string' || maHocKyBody.trim() === '') {
 			return NextResponse.json(
-				{ message: `Năm học không hợp lệ (phải trong khoảng ${currentYear - 5} - ${currentYear + 5})`, code: 'INVALID_YEAR' },
+				{ message: 'Thiếu hoặc không hợp lệ trường: maHocKy', code: 'INVALID_INPUT' },
 				{ status: 400 }
 			);
 		}
 
-		// 5. Tạo mã báo cáo
-		const maBaoCao = `BCDKHP-${maHocKyBody}-${namHocBody}-${Date.now()}`;
+		const db = getDb();
 
-		// 6. Tính toán dữ liệu báo cáo
-		// Lấy tất cả phiếu đăng ký học phần trong học kỳ-năm học này
-		const phieuList = await db.query.phieuDangKyHocPhan.findMany({
-			where: and(
-				eq(phieuDangKyHocPhan.maHocKy, maHocKyBody!),
-				eq(phieuDangKyHocPhan.namHoc, namHocBody!)
-			),
+		try {
+			// 3. Kiểm tra học kỳ tồn tại và lấy namHoc
+			const existingHocKy = await db.query.hocKyTrongNam.findFirst({
+				where: eq(hocKyTrongNam.maHocKy, maHocKyBody!),
+			});
+
+			if (!existingHocKy) {
+				return NextResponse.json(
+					{ message: `Không tìm thấy học kỳ với mã '${maHocKyBody}'`, code: 'HOC_KY_NOT_FOUND' },
+					{ status: 404 }
+				);
+			}
+
+			const namHoc = existingHocKy.namHoc;
+
+			// 4. Kiểm tra năm học hợp lệ
+			const currentYear = new Date().getFullYear();
+			if (namHoc < currentYear - 5 || namHoc > currentYear + 5) {
+				return NextResponse.json(
+					{ message: `Năm học không hợp lệ (phải trong khoảng ${currentYear - 5} - ${currentYear + 5})`, code: 'INVALID_YEAR' },
+					{ status: 400 }
+				);
+			}
+
+			// 5. Tính toán dữ liệu báo cáo
+			// Lấy tất cả phiếu đăng ký học phần trong học kỳ này (PHIEUDANGKYHOCPHAN no longer has NamHoc field)
+			const phieuList = await db.query.phieuDangKyHocPhan.findMany({
+				where: eq(phieuDangKyHocPhan.maHocKy, maHocKyBody!),
 			with: {
 				ctPhieuDangKyHocPhan: {
 					with: {
@@ -265,16 +281,16 @@ export async function POST(request: NextRequest) {
 
 		// 7. Lưu báo cáo vào database
 		const result = await db.transaction(async (tx) => {
-			// Insert báo cáo chính
+			// Insert báo cáo chính (BAOCAO_KQ_DKHP no longer has NamHoc field)
+			// MaBaoCao is automatically set by database trigger
 			const [insertedBaoCao] = await tx.insert(baoCaoKqDkhp).values({
-				maBaoCao,
+				maBaoCao: sql`DEFAULT`,
 				maHocKy: maHocKyBody!,
-				namHoc: namHocBody!,
 			}).returning();
 
 			// Insert chi tiết báo cáo
 			const chiTietValues = Object.entries(courseCounts).map(([maMonHoc, data]) => ({
-				maBaoCao,
+				maBaoCao: insertedBaoCao.maBaoCao,
 				maMonHoc,
 				sldk: data.count,
 			}));
@@ -286,7 +302,7 @@ export async function POST(request: NextRequest) {
 			return {
 				maBaoCao: insertedBaoCao.maBaoCao,
 				maHocKy: insertedBaoCao.maHocKy,
-				namHoc: insertedBaoCao.namHoc,
+				namHoc: namHoc, // Get from hocKy record
 				soMonHoc: chiTietValues.length,
 			};
 		});

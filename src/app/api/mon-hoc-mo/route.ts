@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getRouteAccessController } from '@/app/auth/container';
 import { getDb } from '@/app/db/drizzle';
 import { monHocMo, loaiMonHoc } from '@/db/schema';
-import { eq, and, inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { fetchThamSo } from '@/app/api/utils/tham-so';
 
 export const runtime = 'nodejs';
@@ -42,12 +42,9 @@ export async function GET(request: NextRequest) {
 
 		const db = getDb();
 
-		// 3. Truy vấn danh sách môn học mở
+		// 3. Truy vấn danh sách môn học mở (MONHOCMO no longer has NamHoc field)
 		const courses = await db.query.monHocMo.findMany({
-			where: and(
-				eq(monHocMo.maHocKy, maHocKy),
-				eq(monHocMo.namHoc, namHoc)
-			),
+			where: eq(monHocMo.maHocKy, maHocKy),
 			with: {
 				monHoc: true
 			}
