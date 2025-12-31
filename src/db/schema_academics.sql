@@ -1,57 +1,64 @@
 -- schema_academics.sql - Academic structures
 -- Defines faculties, majors, fee reductions, course types, courses, and curricula.
---====================--
 CREATE TABLE IF NOT EXISTS "KHOA" (
-	"MaKhoa" VARCHAR(255) NOT NULL UNIQUE,
-	"TenKhoa" VARCHAR(255) NOT NULL,
-	PRIMARY KEY("MaKhoa")
+	"MaKhoa" TEXT NOT NULL PRIMARY KEY,
+	"TenKhoa" TEXT NOT NULL
 );
---====================--
+
+
+
 CREATE TABLE IF NOT EXISTS "NGANH" (
-	"MaNganh" VARCHAR(255) NOT NULL UNIQUE,
-	"MaKhoa" VARCHAR(255) NOT NULL,
-	"TenNganh" VARCHAR(255) NOT NULL,
-	PRIMARY KEY("MaNganh")
+	"MaNganh" TEXT NOT NULL PRIMARY KEY,
+	"MaKhoa" TEXT NOT NULL,
+	"TenNganh" TEXT NOT NULL
 );
---====================--
+
+
+
 CREATE TABLE IF NOT EXISTS "DOITUONG" (
-	"MaDoiTuong" VARCHAR(255) NOT NULL UNIQUE,
-	"TenDoiTuong" VARCHAR(255) NOT NULL,
-	"TiLeGiamHocPhi" SMALLINT NOT NULL,
-	PRIMARY KEY("MaDoiTuong")
+	"MaDoiTuong" TEXT NOT NULL PRIMARY KEY,
+	"TenDoiTuong" TEXT NOT NULL,
+	"TiLeGiamHocPhi" SMALLINT NOT NULL
 );
---====================--
+
+
+
 CREATE TABLE IF NOT EXISTS "SINHVIEN" (
-	"MaSinhVien" VARCHAR(255) NOT NULL UNIQUE,
-	"MaNganh" VARCHAR(255) NOT NULL,
-	"MaDoiTuong" VARCHAR(255),
-	"MaXaPhuongQueQuan" VARCHAR(255) NOT NULL,
-	"MaNguoiDung" VARCHAR(255) NOT NULL,
-	PRIMARY KEY("MaNguoiDung")
+	"MaSinhVien" TEXT NOT NULL UNIQUE,
+	"MaNganh" TEXT NOT NULL,
+	"MaDoiTuong" TEXT,
+	"MaXaPhuongQueQuan" TEXT NOT NULL,
+	"MaNguoiDung" TEXT NOT NULL PRIMARY KEY
 );
---====================--
+
+
+
 CREATE TABLE IF NOT EXISTS "LOAIMONHOC" (
-	"MaLoaiMonHoc" VARCHAR(255) NOT NULL UNIQUE,
-	"TenLoaiMonHoc" VARCHAR(255) NOT NULL,
+	"MaLoaiMonHoc" TEXT NOT NULL PRIMARY KEY,
+	"TenLoaiMonHoc" TEXT NOT NULL,
 	"SoTietMotTinChi" SMALLINT NOT NULL,
-	"GiaMotTinChi" MONEY NOT NULL,
-	PRIMARY KEY("MaLoaiMonHoc")
+	"GiaMotTinChi" MONEY NOT NULL
 );
---====================--
+
+
+
 CREATE TABLE IF NOT EXISTS "MONHOC" (
-	"MaMonHoc" VARCHAR(255) NOT NULL UNIQUE,
-	"TenMonHoc" VARCHAR(255) NOT NULL,
+	"MaMonHoc" TEXT NOT NULL PRIMARY KEY,
+	"TenMonHoc" TEXT NOT NULL,
 	"SoTiet" SMALLINT NOT NULL,
-	"MaLoaiMonHoc" VARCHAR(255) NOT NULL,
-	PRIMARY KEY("MaMonHoc")
+	"MaLoaiMonHoc" TEXT NOT NULL
 );
---====================--
+
+
+
 CREATE TABLE IF NOT EXISTS "CHUONGTRINHHOC" (
-	"MaNganh" VARCHAR(255) NOT NULL,
-	"MaMonHoc" VARCHAR(255) NOT NULL,
+	"MaNganh" TEXT NOT NULL,
+	"MaMonHoc" TEXT NOT NULL,
+	-- Thứ tự học kỳ trong thời gian đào tạo. Ví dụ: 1, 2, 3, 4, ...
 	"HocKy" SMALLINT NOT NULL,
 	PRIMARY KEY("MaNganh", "MaMonHoc")
 );
+
 COMMENT ON COLUMN "CHUONGTRINHHOC"."HocKy" IS 'Thứ tự học kỳ trong thời gian đào tạo. Ví dụ: 1, 2, 3, 4, ...';
 CREATE INDEX "CHUONGTRINHHOC_index_0"
 ON "CHUONGTRINHHOC" ("MaNganh", "MaMonHoc", "HocKy");

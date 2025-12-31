@@ -1,16 +1,15 @@
 -- schema_geo.sql - Geographic reference tables
 -- Stores provinces/cities and wards/communes; data seeding deferred.
---====================--
 CREATE TABLE IF NOT EXISTS "TINHTHANH" (
-	"MaTinhThanh" VARCHAR(255) NOT NULL UNIQUE,
-	"TenTinhThanh" VARCHAR(255) NOT NULL,
-	PRIMARY KEY("MaTinhThanh")
+	"MaTinhThanh" TEXT NOT NULL PRIMARY KEY,
+	"TenTinhThanh" TEXT NOT NULL
 );
---====================--
+
+
+
 CREATE TABLE IF NOT EXISTS "XAPHUONG" (
-	"MaXaPhuong" VARCHAR(255) NOT NULL UNIQUE,
-	"MaTinhThanh" VARCHAR(255) NOT NULL,
-	"TenXaPhuong" VARCHAR(255) NOT NULL,
-	"VungSauVungXa" BOOLEAN NOT NULL DEFAULT false,
-	PRIMARY KEY("MaXaPhuong")
+	"MaXaPhuong" TEXT NOT NULL PRIMARY KEY,
+	"MaTinhThanh" TEXT NOT NULL,
+	"TenXaPhuong" TEXT NOT NULL,
+	"VungSauVungXa" BOOLEAN NOT NULL DEFAULT FALSE
 );

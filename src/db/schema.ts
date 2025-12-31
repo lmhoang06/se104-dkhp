@@ -1,93 +1,93 @@
-import { pgTable, varchar, smallint, integer, boolean, date, numeric, index, primaryKey } from 'drizzle-orm/pg-core';
+import { pgTable, text, smallint, boolean, date, numeric, index, primaryKey } from 'drizzle-orm/pg-core';
 import { relations, sql } from 'drizzle-orm';
 
 // Types and Roles Schema
 export const vaiTro = pgTable('VAITRO', {
-	maVaiTro: varchar('MaVaiTro', { length: 255 }).notNull().primaryKey(),
-	tenVaiTro: varchar('TenVaiTro', { length: 255 }).notNull(),
-	moTa: varchar('MoTa', { length: 255 }).notNull(),
+	maVaiTro: text('MaVaiTro').notNull().primaryKey(),
+	tenVaiTro: text('TenVaiTro').notNull(),
+	moTa: text('MoTa').notNull(),
 });
 
 export const quyenHan = pgTable('QUYENHAN', {
-	maQuyenHan: varchar('MaQuyenHan', { length: 255 }).notNull().primaryKey(),
-	tenQuyenHan: varchar('TenQuyenHan', { length: 255 }).notNull(),
-	moTa: varchar('MoTa', { length: 255 }).notNull(),
+	maQuyenHan: text('MaQuyenHan').notNull().primaryKey(),
+	tenQuyenHan: text('TenQuyenHan').notNull(),
+	moTa: text('MoTa').notNull(),
 });
 
 export const quyenHanVaiTro = pgTable('QUYENHAN_VAITRO', {
-	maVaiTro: varchar('MaVaiTro', { length: 255 }).notNull(),
-	maQuyenHan: varchar('MaQuyenHan', { length: 255 }).notNull(),
+	maVaiTro: text('MaVaiTro').notNull(),
+	maQuyenHan: text('MaQuyenHan').notNull(),
 }, (table) => ({
 	pk: primaryKey({ columns: [table.maVaiTro, table.maQuyenHan] }),
 }));
 
 export const nguoiDung = pgTable('NGUOIDUNG', {
-	maNguoiDung: varchar('MaNguoiDung', { length: 255 }).notNull().primaryKey(),
-	hoTen: varchar('HoTen', { length: 255 }).notNull(),
+	maNguoiDung: text('MaNguoiDung').notNull().primaryKey(),
+	hoTen: text('HoTen').notNull(),
 	// 0: Nam, 1: Nữ, 2: Khác
 	gioiTinh: smallint('GioiTinh').notNull(),
-	maVaiTro: varchar('MaVaiTro', { length: 255 }).notNull(),
-	tenDangNhap: varchar('TenDangNhap', { length: 255 }).notNull().unique(),
-	matKhau: varchar('MatKhau', { length: 255 }).notNull(),
+	maVaiTro: text('MaVaiTro').notNull(),
+	tenDangNhap: text('TenDangNhap').notNull().unique(),
+	matKhau: text('MatKhau').notNull(),
 });
 
 // Geographic Schema
 export const tinhThanh = pgTable('TINHTHANH', {
-	maTinhThanh: varchar('MaTinhThanh', { length: 255 }).notNull().primaryKey(),
-	tenTinhThanh: varchar('TenTinhThanh', { length: 255 }).notNull(),
+	maTinhThanh: text('MaTinhThanh').notNull().primaryKey(),
+	tenTinhThanh: text('TenTinhThanh').notNull(),
 });
 
 export const xaPhuong = pgTable('XAPHUONG', {
-	maXaPhuong: varchar('MaXaPhuong', { length: 255 }).notNull().primaryKey(),
-	maTinhThanh: varchar('MaTinhThanh', { length: 255 }).notNull(),
-	tenXaPhuong: varchar('TenXaPhuong', { length: 255 }).notNull(),
+	maXaPhuong: text('MaXaPhuong').notNull().primaryKey(),
+	maTinhThanh: text('MaTinhThanh').notNull(),
+	tenXaPhuong: text('TenXaPhuong').notNull(),
 	vungSauVungXa: boolean('VungSauVungXa').notNull().default(false),
 });
 
 // Academics Schema
 export const khoa = pgTable('KHOA', {
-	maKhoa: varchar('MaKhoa', { length: 255 }).notNull().primaryKey(),
-	tenKhoa: varchar('TenKhoa', { length: 255 }).notNull(),
+	maKhoa: text('MaKhoa').notNull().primaryKey(),
+	tenKhoa: text('TenKhoa').notNull(),
 });
 
 export const nganh = pgTable('NGANH', {
-	maNganh: varchar('MaNganh', { length: 255 }).notNull().primaryKey(),
-	maKhoa: varchar('MaKhoa', { length: 255 }).notNull(),
-	tenNganh: varchar('TenNganh', { length: 255 }).notNull(),
+	maNganh: text('MaNganh').notNull().primaryKey(),
+	maKhoa: text('MaKhoa').notNull(),
+	tenNganh: text('TenNganh').notNull(),
 });
 
 export const doiTuong = pgTable('DOITUONG', {
-	maDoiTuong: varchar('MaDoiTuong', { length: 255 }).notNull().primaryKey(),
-	tenDoiTuong: varchar('TenDoiTuong', { length: 255 }).notNull(),
+	maDoiTuong: text('MaDoiTuong').notNull().primaryKey(),
+	tenDoiTuong: text('TenDoiTuong').notNull(),
 	tiLeGiamHocPhi: smallint('TiLeGiamHocPhi').notNull(),
 });
 
 export const sinhVien = pgTable('SINHVIEN', {
-	maSinhVien: varchar('MaSinhVien', { length: 255 }).notNull().unique(),
-	maNganh: varchar('MaNganh', { length: 255 }).notNull(),
-	maDoiTuong: varchar('MaDoiTuong', { length: 255 }),
-	maXaPhuongQueQuan: varchar('MaXaPhuongQueQuan', { length: 255 }).notNull(),
-	maNguoiDung: varchar('MaNguoiDung', { length: 255 }).notNull().primaryKey(),
+	maSinhVien: text('MaSinhVien').notNull().unique(),
+	maNganh: text('MaNganh').notNull(),
+	maDoiTuong: text('MaDoiTuong'),
+	maXaPhuongQueQuan: text('MaXaPhuongQueQuan').notNull(),
+	maNguoiDung: text('MaNguoiDung').notNull().primaryKey(),
 });
 
 export const loaiMonHoc = pgTable('LOAIMONHOC', {
-	maLoaiMonHoc: varchar('MaLoaiMonHoc', { length: 255 }).notNull().primaryKey(),
-	tenLoaiMonHoc: varchar('TenLoaiMonHoc', { length: 255 }).notNull(),
+	maLoaiMonHoc: text('MaLoaiMonHoc').notNull().primaryKey(),
+	tenLoaiMonHoc: text('TenLoaiMonHoc').notNull(),
 	soTietMotTinChi: smallint('SoTietMotTinChi').notNull(),
 	// Stored as PostgreSQL MONEY; mapped via numeric in Drizzle
 	giaMotTinChi: numeric('GiaMotTinChi').notNull(),
 });
 
 export const monHoc = pgTable('MONHOC', {
-	maMonHoc: varchar('MaMonHoc', { length: 255 }).notNull().primaryKey(),
-	tenMonHoc: varchar('TenMonHoc', { length: 255 }).notNull(),
+	maMonHoc: text('MaMonHoc').notNull().primaryKey(),
+	tenMonHoc: text('TenMonHoc').notNull(),
 	soTiet: smallint('SoTiet').notNull(),
-	maLoaiMonHoc: varchar('MaLoaiMonHoc', { length: 255 }).notNull(),
+	maLoaiMonHoc: text('MaLoaiMonHoc').notNull(),
 });
 
 export const chuongTrinhHoc = pgTable('CHUONGTRINHHOC', {
-	maNganh: varchar('MaNganh', { length: 255 }).notNull(),
-	maMonHoc: varchar('MaMonHoc', { length: 255 }).notNull(),
+	maNganh: text('MaNganh').notNull(),
+	maMonHoc: text('MaMonHoc').notNull(),
 	hocKy: smallint('HocKy').notNull(),
 }, (table) => ({
 	pk: primaryKey({ columns: [table.maNganh, table.maMonHoc] }),
@@ -96,61 +96,55 @@ export const chuongTrinhHoc = pgTable('CHUONGTRINHHOC', {
 
 // Terms and Finance Schema
 export const hocKyTrongNam = pgTable('HOCKYTRONGNAM', {
-	maHocKy: varchar('MaHocKy', { length: 255 }).notNull().primaryKey(),
-	tenHocKy: varchar('TenHocKy', { length: 255 }).notNull(),
+	maHocKy: text('MaHocKy').notNull().primaryKey(),
+	tenHocKy: text('TenHocKy').notNull(),
+	namHoc: smallint('NamHoc').notNull(),
+	ngayBatDauDKHP: date('NgayBatDauDKHP').notNull(),
+	ngayKetThucDKHP: date('NgayKetThucDKHP').notNull(),
+	hanDongHocPhi: date('HanDongHocPhi').notNull(),
 });
 
 export const monHocMo = pgTable('MONHOCMO', {
-	maHocKy: varchar('MaHocKy', { length: 255 }).notNull(),
-	namHoc: smallint('NamHoc').notNull(),
-	maMonHoc: varchar('MaMonHoc', { length: 255 }).notNull(),
+	maHocKy: text('MaHocKy').notNull(),
+	maMonHoc: text('MaMonHoc').notNull(),
 }, (table) => ({
-	pk: primaryKey({ columns: [table.maHocKy, table.namHoc] }),
-	idx: index('MONHOCMO_index_1').on(table.maHocKy, table.namHoc, table.maMonHoc),
+	pk: primaryKey({ columns: [table.maHocKy, table.maMonHoc] }),
+	idx: index('MONHOCMO_index_1').on(table.maHocKy, table.maMonHoc),
 }));
 
 export const phieuDangKyHocPhan = pgTable('PHIEUDANGKYHOCPHAN', {
-	maPhieu: varchar('MaPhieu', { length: 255 }).primaryKey().default(sql`DEFAULT`),
-	ngayLap: date('NgayLap').defaultNow(),
-	maHocKy: varchar('MaHocKy', { length: 255 }).notNull(),
-	namHoc: smallint('NamHoc').notNull(),
-	maSinhVien: varchar('MaSinhVien', { length: 255 }).notNull(),
+	maPhieu: text('MaPhieu').notNull().primaryKey().default(sql`gen_random_uuid()::TEXT`),
+	ngayLap: date('NgayLap').notNull().defaultNow(),
+	maHocKy: text('MaHocKy').notNull(),
+	maSinhVien: text('MaSinhVien').notNull(),
 });
 
 export const ctPhieuDangKyHocPhan = pgTable('CT_PHIEUDANGKYHOCPHAN', {
-	maMonHoc: varchar('MaMonHoc', { length: 255 }).notNull(),
-	maPhieu: varchar('MaPhieu', { length: 255 }).notNull(),
+	maMonHoc: text('MaMonHoc').notNull(),
+	maPhieu: text('MaPhieu').notNull(),
 	soTinChi: smallint('SoTinChi').notNull(),
 }, (table) => ({
 	pk: primaryKey({ columns: [table.maMonHoc, table.maPhieu] }),
 	idx: index('CT_PHIEUDANGKYHOCPHAN_index_2').on(table.maPhieu, table.maMonHoc),
 }));
 
-export const hanDongHocPhi = pgTable('HANDONGHOCPHI', {
-	maThoiHan: varchar('MaThoiHan', { length: 255 }).notNull().primaryKey(),
-	maHocKy: varchar('MaHocKy', { length: 255 }).notNull(),
-	namHoc: smallint('NamHoc').notNull(),
-	thoiHanDong: date('ThoiHanDong').notNull(),
-});
-
 export const phieuThuHocPhi = pgTable('PHIEUTHUHOCPHI', {
-	maPhieu: varchar('MaPhieu', { length: 255 }).primaryKey().default(sql`DEFAULT`),
-	maPhieuDangKyHocPhan: varchar('MaPhieuDangKyHocPhan', { length: 255 }).notNull(),
-	maSinhVien: varchar('MaSinhVien', { length: 255 }).notNull(),
-	ngayLap: date('NgayLap').defaultNow(),
+	maPhieu: text('MaPhieu').notNull().primaryKey().default(sql`gen_random_uuid()::TEXT`),
+	maPhieuDangKyHocPhan: text('MaPhieuDangKyHocPhan').notNull(),
+	maSinhVien: text('MaSinhVien').notNull(),
+	ngayLap: date('NgayLap').notNull().defaultNow(),
 	// Stored as PostgreSQL MONEY; mapped via numeric in Drizzle
 	soTienThu: numeric('SoTienThu').notNull(),
 });
 
 export const baoCaoKqDkhp = pgTable('BAOCAO_KQ_DKHP', {
-	maBaoCao: varchar('MaBaoCao', { length: 255 }).notNull().primaryKey(),
-	maHocKy: varchar('MaHocKy', { length: 255 }).notNull(),
-	namHoc: smallint('NamHoc').notNull(),
+	maBaoCao: text('MaBaoCao').notNull().primaryKey().default(sql`gen_random_uuid()::TEXT`),
+	maHocKy: text('MaHocKy').notNull(),
 });
 
 export const ctBaoCaoKqDkhp = pgTable('CT_BAOCAO_KQ_DKHP', {
-	maBaoCao: varchar('MaBaoCao', { length: 255 }).notNull(),
-	maMonHoc: varchar('MaMonHoc', { length: 255 }).notNull(),
+	maBaoCao: text('MaBaoCao').notNull(),
+	maMonHoc: text('MaMonHoc').notNull(),
 	sldk: smallint('SLDK').notNull(),
 }, (table) => ({
 	pk: primaryKey({ columns: [table.maBaoCao, table.maMonHoc] }),
@@ -158,14 +152,13 @@ export const ctBaoCaoKqDkhp = pgTable('CT_BAOCAO_KQ_DKHP', {
 }));
 
 export const baoCaoThuHocPhi = pgTable('BAOCAO_THUHOCPHI', {
-	maBaoCao: varchar('MaBaoCao', { length: 255 }).notNull().primaryKey(),
-	maHocKy: varchar('MaHocKy', { length: 255 }).notNull(),
-	namHoc: smallint('NamHoc').notNull(),
+	maBaoCao: text('MaBaoCao').notNull().primaryKey().default(sql`gen_random_uuid()::TEXT`),
+	maHocKy: text('MaHocKy').notNull(),
 });
 
 export const ctBaoCaoThuHocPhi = pgTable('CT_BAOCAO_THUHOCPHI', {
-	maBaoCao: varchar('MaBaoCao', { length: 255 }).notNull(),
-	maSinhVien: varchar('MaSinhVien', { length: 255 }).notNull(),
+	maBaoCao: text('MaBaoCao').notNull(),
+	maSinhVien: text('MaSinhVien').notNull(),
 	// Stored as PostgreSQL MONEY; mapped via numeric in Drizzle
 	soTienDangKy: numeric('SoTienDangKy').notNull(),
 	soTienPhaiDong: numeric('SoTienPhaiDong').notNull(),
@@ -174,14 +167,6 @@ export const ctBaoCaoThuHocPhi = pgTable('CT_BAOCAO_THUHOCPHI', {
 	pk: primaryKey({ columns: [table.maBaoCao, table.maSinhVien] }),
 	idx: index('CT_BAOCAO_THUHOCPHI_index_4').on(table.maBaoCao, table.maSinhVien),
 }));
-
-export const thamSo = pgTable('THAMSO', {
-	id: boolean('id').notNull().unique().primaryKey(),
-	maHocKyHienTai: varchar('MaHocKyHienTai', { length: 255 }).notNull().unique(),
-	namHocHienTai: integer('NamHocHienTai').notNull(),
-	ngayBatDauDKHP: date('NgayBatDauDKHP').notNull(),
-	ngayKetThucDKHP: date('NgayKetThucDKHP').notNull(),
-});
 
 // Relations (optional but recommended for Drizzle)
 export const vaiTroRelations = relations(vaiTro, ({ many }) => ({
@@ -292,14 +277,9 @@ export const chuongTrinhHocRelations = relations(chuongTrinhHoc, ({ one }) => ({
 	}),
 }));
 
-export const hocKyTrongNamRelations = relations(hocKyTrongNam, ({ one, many }) => ({
-	thamSo: one(thamSo, {
-		fields: [hocKyTrongNam.maHocKy],
-		references: [thamSo.maHocKyHienTai],
-	}),
+export const hocKyTrongNamRelations = relations(hocKyTrongNam, ({ many }) => ({
 	monHocMo: many(monHocMo),
 	phieuDangKyHocPhan: many(phieuDangKyHocPhan),
-	hanDongHocPhi: many(hanDongHocPhi),
 	baoCaoKqDkhp: many(baoCaoKqDkhp),
 	baoCaoThuHocPhi: many(baoCaoThuHocPhi),
 }));
@@ -336,13 +316,6 @@ export const ctPhieuDangKyHocPhanRelations = relations(ctPhieuDangKyHocPhan, ({ 
 	phieuDangKyHocPhan: one(phieuDangKyHocPhan, {
 		fields: [ctPhieuDangKyHocPhan.maPhieu],
 		references: [phieuDangKyHocPhan.maPhieu],
-	}),
-}));
-
-export const hanDongHocPhiRelations = relations(hanDongHocPhi, ({ one }) => ({
-	hocKy: one(hocKyTrongNam, {
-		fields: [hanDongHocPhi.maHocKy],
-		references: [hocKyTrongNam.maHocKy],
 	}),
 }));
 
@@ -395,9 +368,3 @@ export const ctBaoCaoThuHocPhiRelations = relations(ctBaoCaoThuHocPhi, ({ one })
 	}),
 }));
 
-export const thamSoRelations = relations(thamSo, ({ one }) => ({
-	hocKyHienTai: one(hocKyTrongNam, {
-		fields: [thamSo.maHocKyHienTai],
-		references: [hocKyTrongNam.maHocKy],
-	}),
-}));
