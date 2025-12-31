@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
 
 	try {
 		// 5. Truy vấn danh sách phiếu và chi tiết (include hocKy relation to get namHoc)
-		const phieuList = await db.query.phieuDangKyHocPhan.findMany({
+		const phieuListRaw = await db.query.phieuDangKyHocPhan.findMany({
 			where: filters.length > 0 ? and(...filters) : undefined,
 			with: {
 				ctPhieuDangKyHocPhan: {
@@ -78,10 +78,22 @@ export async function GET(request: NextRequest) {
 			orderBy: (phieu, { desc }) => [desc(phieu.ngayLap)]
 		});
 
-		// 6. Lấy cấu hình hệ thống từ thamso
+		// 6. Transform data to flatten namHoc from hocKy relation
+		const phieuList = phieuListRaw.map((phieu) => {
+			const { hocKy, ...phieuWithoutHocKy } = phieu;
+			if (!hocKy) {
+				console.warn(`Warning: Phieu ${phieu.maPhieu} has maHocKy ${phieu.maHocKy} but hocKy relation is missing. This indicates a data integrity issue.`);
+			}
+			return {
+				...phieuWithoutHocKy,
+				namHoc: hocKy?.namHoc ?? null, // Flatten namHoc from hocKy relation
+			};
+		});
+
+		// 7. Lấy cấu hình hệ thống từ thamso
 		const thamSo = await fetchThamSo(['maHocKyHienTai', 'namHocHienTai', 'ngayBatDauDKHP', 'ngayKetThucDKHP']);
 
-		// 7. Trả về kết quả kèm cấu hình hệ thống
+		// 8. Trả về kết quả kèm cấu hình hệ thống
 		return NextResponse.json({ 
 			data: phieuList,
 			config: {
